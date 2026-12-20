@@ -2,8 +2,9 @@
 
 The GCP e2-micro is the independent monitor. Terraform builds the whole host;
 the VM runs Uptime Kuma `127.0.0.1:3001` and `cloudflared` as one Compose stack.
-`status.sreeramkr.com` is the only way in, behind Cloudflare Access. No ingress
-rule, no public port.
+`status.sreeramkr.com` is the only way in; no ingress rule, no public port. The
+hostname itself is public: visitors see the status page, and the admin UI at
+`/dashboard` is protected by Uptime Kuma's own login.
 
 Monitoring lives off the Oracle box on purpose: a monitor on the host it watches
 cannot report that host being down.
@@ -20,12 +21,15 @@ metadata. The rendered script carries:
 * the tunnel token, from `TF_VAR_cloudflare_tunnel_token` (GitHub secret
   `CLOUDFLARE_TUNNEL_TOKEN_MONITOR`)
 
-On boot the script installs Docker + cron, sets the timezone to Asia/Kolkata,
-writes `/opt/uptime-kuma/.env` (0600) and `docker-compose.yml`, installs the
-bi-weekly cron, starts the stack and touches `/run/uptime-kuma-ready`.
+On boot the script refreshes apt once, installs `docker.io`, `docker-cli`,
+`docker-compose` and `cron` from Debian (no Docker repo, no apt upgrade, no
+marker file), sets the timezone to Asia/Kolkata, writes
+`/opt/uptime-kuma/.env` (0600) and `docker-compose.yml`, installs the
+bi-weekly cron and starts the stack.
 
-No CI shell is used to deploy files. The workflow only applies Terraform and
-verifies the result over IAP SSH.
+No CI shell is used. The workflow applies Terraform and then polls
+`https://status.sreeramkr.com/api/entry-page` every 5s until it answers: that
+checks VM boot, compose, Kuma, cloudflared and the Cloudflare route end to end.
 
 The token is therefore present in Terraform state and instance metadata, and in
 `/opt/uptime-kuma/.env` on the box. The state bucket and metadata are private to
@@ -35,11 +39,12 @@ this project; the same trade-off the OCI host accepts.
 
 Cloudflare (dashboard -> Zero Trust):
 
-1. Use the existing tunnel. Its public hostname must be
-   `status.sreeramkr.com` -> `http://uptime-kuma:3001` (the compose service
-   name, not `localhost`: cloudflared runs in its own container).
-2. Access application for `status.sreeramkr.com`, policy: allow your email only.
-   Uptime Kuma's own login is the second layer.
+1. Use the existing tunnel. Public hostname: `status.sreeramkr.com` ->
+   `http://uptime-kuma:3001` (the compose service name, not `localhost`:
+   cloudflared runs in its own container). No Access app on this hostname.
+2. Admin login is Uptime Kuma's own password gate at `/dashboard`. If you want
+   Access in front of admin too, add a second tunnel hostname (for example
+   `kuma.sreeramkr.com`) behind an Access app, pointing at the same origin.
 
 GitHub:
 
@@ -62,13 +67,15 @@ Run Actions -> Monitor Setup. Two modes:
   bucket holding Terraform state is the backend and is not managed here, so it
   stays.
 
-Then the job waits for `/run/uptime-kuma-ready` and verifies: both containers up,
-`localhost:3001/api/entry-page` answers, `.env` has the token key, the cron
-entry exists, and cloudflared registered.
+Then the job polls the public endpoint until it answers (up to 10 minutes).
+
+Boot time is dominated by image pulls (~285 MB compressed for Kuma slim +
+cloudflared). Apt/Docker setup is roughly a minute after switching to Debian's
+native packages.
 
 ## First run
 
-Open `https://status.sreeramkr.com` (through Access) and create the admin account.
+Open `https://status.sreeramkr.com/dashboard` and create the admin account.
 Then add monitors:
 
 * `https://sreeramkr.com` - HTTP(s), 60s.
@@ -78,9 +85,10 @@ Then add monitors:
 * A Push monitor for the Hermes snapshot, interval slightly over 6h (for
   example 7h), wired from the OCI backup script later.
 
-Keep the status page behind Access for now. To publish it, add a second tunnel
-route/DNS name that is not Access-gated; the dashboard would then rely on
-Uptime Kuma's own login.
+Create a Status Page (slug e.g. `main`), add the monitors, toggle **Published**,
+then Settings -> General -> **Entry Page** -> that status page. Root
+`https://status.sreeramkr.com/` then redirects public visitors to
+`/status/main`; admin stays at `/dashboard`.
 
 ## Updates
 
@@ -95,7 +103,8 @@ omits Chromium, fonts and embedded MariaDB, ~186 MB vs ~619 MB) and
 `cloudflare/cloudflared:latest`.
 
 Base image: `debian-cloud/debian-13`, the Debian 13 family, which tracks the
-latest trixie point release.
+latest trixie point release. Docker comes from Debian (`docker.io`,
+`docker-cli`, `docker-compose`) and is upgraded by the bi-weekly apt pass.
 
 ## Limits and trade-offs
 

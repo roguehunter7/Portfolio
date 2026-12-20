@@ -75,36 +75,17 @@ jobs:
             echo "instance was created or replaced by this apply; startup script already ran on boot"
           fi
 
-      - name: Wait for VM boot + startup script
+      - name: Wait for public endpoint
+        # End-to-end check: VM boot -> startup script -> compose -> Kuma ->
+        # cloudflared -> Cloudflare route. Assumes status.sreeramkr.com points at
+        # http://uptime-kuma:3001 and /api/entry-page is public.
         run: |
-          for i in $(seq 1 60); do
-            gcloud compute ssh portfolio-zero-trust-node --zone="us-central1-a" --quiet --tunnel-through-iap --ssh-key-expire-after=1h --command="true" >/dev/null 2>&1 && break
-            [ "$i" = 60 ] && { echo "VM SSH never came up" >&2; exit 1; }
-            sleep 15
+          for i in $(seq 1 120); do
+            if curl -fsS --max-time 10 https://status.sreeramkr.com/api/entry-page >/dev/null 2>&1; then
+              echo "status.sreeramkr.com answered after $i attempts"
+              exit 0
+            fi
+            sleep 5
           done
-          ok=0
-          for i in 1 2 3; do
-            gcloud compute ssh portfolio-zero-trust-node --zone="us-central1-a" --quiet --tunnel-through-iap \
-              --ssh-key-expire-after=1h \
-              --command="timeout 900 bash -c 'until [ -f /run/uptime-kuma-ready ]; do sleep 10; done' || \
-              { echo 'startup script did not finish (see /var/log/startup.log)'; exit 1; }; \
-              docker --version; docker compose version" && { ok=1; break; }
-            echo "startup wait attempt $i failed"; sleep 15
-          done
-          [ "$ok" = 1 ] || { echo "startup script check failed" >&2; exit 1; }
-
-      - name: Verify stack
-        run: |
-          ok=0
-          for i in 1 2 3; do
-            gcloud compute ssh portfolio-zero-trust-node --zone="us-central1-a" --quiet --tunnel-through-iap \
-              --ssh-key-expire-after=1h \
-              --command="cd /opt/uptime-kuma && \
-                echo '--- compose ---' && sudo docker compose ps && \
-                echo '--- app ---' && curl -fsS http://localhost:3001/api/entry-page && echo && \
-                echo '--- env keys (values hidden) ---' && sudo grep -cE '^TUNNEL_TOKEN=' /opt/uptime-kuma/.env && \
-                echo '--- maintenance cron ---' && sudo cat /etc/cron.d/uptime-kuma | tail -1 && \
-                echo '--- tunnel ---' && (sudo docker logs cloudflared --tail 30 2>&1 | grep -iE 'registered|error' | tail -5 || true)" && { ok=1; break; }
-            echo "verify attempt $i failed"; sleep 15
-          done
-          [ "$ok" = 1 ] || { echo "verify failed" >&2; exit 1; }
+          echo "status.sreeramkr.com did not answer within 10 minutes" >&2
+          exit 1

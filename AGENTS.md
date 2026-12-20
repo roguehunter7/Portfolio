@@ -13,7 +13,7 @@ Four independent slices, no shared runtime:
 1. Presentation: `site/*.html` + `site/assets/style.css` + `site/assets/site.js` (vanilla ES5 IIFE). No templating, no fetch/XHR, no client data flow. Diagrams are self-contained Archify docs in `site/diagrams/` embedded as `?embed=1` iframes; `site.js` pushes theme into frames via `documentElement` + `localStorage`.
 2. Site delivery: `scripts/render-pdf.sh` renders `site/resume.html` -> `site/resume.pdf` (headless Chrome, gitignored) then `wrangler pages deploy site` in `.github/workflows/deploy.yml`.
 3. OCI host: `infra/oci/main.tf` `templatefile()` vars -> `infra/oci/cloud-init.yaml.tftpl` (`write_files` b64/gz+b64 + `runcmd: [bash /usr/local/sbin/provision.sh]`) -> `scripts/provision.sh` first-boot. Must stay under 32,000-byte OCI `user_data` cap (~20 KB now).
-4. GCP host: `infra/main.tf` (VPC, IAP-only SSH, e2-micro on Debian 13) renders `infra/startup-script.sh.tftpl` into the VM's `startup-script` metadata with the compose file, bi-weekly maintenance script and tunnel token (`TF_VAR_cloudflare_tunnel_token` <- GitHub secret); `infra/uptime-kuma/docker-compose.yml` runs Uptime Kuma (127.0.0.1:3001) + cloudflared. `.github/workflows/monitor-setup.yml` applies (optional full reset) and verifies over IAP SSH; no CI shell pushes files.
+4. GCP host: `infra/main.tf` (VPC, IAP-only SSH, e2-micro on Debian 13) renders `infra/startup-script.sh.tftpl` into the VM's `startup-script` metadata with the compose file, bi-weekly maintenance script and tunnel token (`TF_VAR_cloudflare_tunnel_token` <- GitHub secret); `infra/uptime-kuma/docker-compose.yml` runs Uptime Kuma (127.0.0.1:3001) + cloudflared. `.github/workflows/monitor-setup.yml` applies (optional full reset) and polls `https://status.sreeramkr.com/api/entry-page`; no CI shell touches the box.
 
 Secrets never in repo: CI passes `TF_VAR_*`, writes host `.env` (0600).
 
@@ -80,7 +80,7 @@ terraform -chdir=infra/oci init -backend-config=... && terraform -chdir=infra/oc
 
 ## Runtime/Tooling Preferences
 
-No Node/Bun/Python package manager required. Toolchain: `bash` + `python3` (+`pyyaml` only for checker) + `terraform >= 1.3` + headless `google-chrome`/`chromium` + ad-hoc `npx wrangler@4.120.0`. Host-side: `oci-cli==3.90.2` venv (provision path), Docker CE + compose plugin (GCP startup script), `cloudflared` remote-managed tunnels. Never commit `package.json`, lockfiles (except `.terraform.lock.hcl`), `.env`, `*.tfvars`, state, or `site/resume.pdf`.
+No Node/Bun/Python package manager required. Toolchain: `bash` + `python3` (+`pyyaml` only for checker) + `terraform >= 1.3` + headless `google-chrome`/`chromium` + ad-hoc `npx wrangler@4.120.0`. Host-side: `oci-cli==3.90.2` venv (provision path), Debian `docker.io` + `docker-cli` + `docker-compose` (GCP startup script), `cloudflared` remote-managed tunnels. Never commit `package.json`, lockfiles (except `.terraform.lock.hcl`), `.env`, `*.tfvars`, state, or `site/resume.pdf`.
 
 ### Suggested LSPs
 
@@ -105,7 +105,7 @@ terraform fmt -check -recursive infra/oci
 python3 scripts/check-cloud-init.py  # YAML parse, decode write_files (text/b64/gz+b64), bash -n embedded .sh, sudoers rules, user_data <= 32000, runcmd == provision.sh
 ```
 
-`deploy.yml` fails if rendered PDF empty (`[ -s ]`). `monitor-setup.yml` applies Terraform (with `TF_VAR_cloudflare_tunnel_token`), optionally destroys all managed GCP resources first (`reset` input), resets a surviving VM when startup metadata changed, then smoke-verifies over IAP SSH (`curl http://localhost:3001/api/entry-page`, `.env` key grep, maintenance cron, tunnel logs). Gaps AI must know: the monitor has no off-host backup of its SQLite history, so a VM replacement or reset starts with no monitors; nothing runs on push/PR (all manual); keep rendered cloud-init under cap.
+`deploy.yml` fails if rendered PDF empty (`[ -s ]`). `monitor-setup.yml` applies Terraform (with `TF_VAR_cloudflare_tunnel_token`), optionally destroys all managed GCP resources first (`reset` input), resets a surviving VM when startup metadata changed, then polls `https://status.sreeramkr.com/api/entry-page` until it answers (no IAP SSH in CI). Gaps AI must know: the monitor has no off-host backup of its SQLite history, so a VM replacement or reset starts with no monitors; nothing runs on push/PR (all manual); keep rendered cloud-init under cap.
 
 ---
 
