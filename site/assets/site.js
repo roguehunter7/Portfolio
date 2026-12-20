@@ -1,4 +1,4 @@
-// Shared site behavior: theme toggle + email obfuscation + hero terminal + phase rail.
+// Shared site behavior: theme toggle + email obfuscation + hero terminal + phase rail + live status.
 // Each phase embeds a self-contained Archify diagram in an iframe; no client-side renderer.
 (function () {
   'use strict';
@@ -45,7 +45,7 @@
   function toggleTheme() {
     var html = document.documentElement;
     var next = html.dataset.theme === 'light' ? 'dark' : 'light';
-    localStorage.setItem('theme', next);
+    try { localStorage.setItem('theme', next); } catch (err) { /* storage blocked */ }
     if (!reducedMotion() && document.startViewTransition) {
       document.startViewTransition(function () { applyTheme(next); });
     } else {
@@ -67,16 +67,19 @@
     document.querySelectorAll('.copy-email').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var addr = 'contact.sreeramkr@gmail.com';
-        var done = function () {
+        var show = function (label) {
           btn.classList.add('copied');
           var prev = btn.textContent;
-          btn.textContent = 'copied \u2713';
+          btn.textContent = label;
           setTimeout(function () { btn.classList.remove('copied'); btn.textContent = prev; }, 1600);
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(addr).then(done, done);
+          navigator.clipboard.writeText(addr).then(
+            function () { show('copied \u2713'); },
+            function () { show('copy failed'); }
+          );
         } else {
-          done();
+          show('copy failed');
         }
       });
     });
@@ -125,21 +128,47 @@
     activate(0);
   }
 
-  // Wide diagrams scroll sideways inside their frame; flag that so the fade
-  // affordance only appears when there really is hidden content.
-  function setupDiagramScroll() {
-    var frames = document.querySelectorAll('.diagram-container');
-    if (!frames.length) return;
-    var update = function (el) {
-      el.classList.toggle('is-scrollable', el.scrollWidth > el.clientWidth + 1);
+  // Live status pill: the same-origin /api/status proxy (Pages Function)
+  // fronts the public Uptime Kuma status API, which sends no CORS headers.
+  // Any failure leaves the link usable and reports "Status unavailable".
+  function setupLiveStatus() {
+    var pills = document.querySelectorAll('[data-status-pill]');
+    if (!pills.length) return;
+
+    var set = function (state, label) {
+      pills.forEach(function (el) {
+        el.classList.remove('is-up', 'is-down', 'is-pending', 'is-unknown');
+        el.classList.add('is-' + state);
+        el.setAttribute('aria-label', label + '. Open the status page.');
+      });
+      document.querySelectorAll('[data-status-text]').forEach(function (node) {
+        node.textContent = label;
+      });
     };
-    frames.forEach(function (el) {
-      update(el);
-      el.addEventListener('scroll', function () { update(el); }, { passive: true });
-    });
-    window.addEventListener('resize', function () {
-      frames.forEach(update);
-    });
+
+    if (!window.fetch) {
+      set('unknown', 'Status unavailable');
+      return;
+    }
+
+    var timer = setTimeout(function () { set('unknown', 'Status unavailable'); }, 6000);
+    fetch('/api/status', { headers: { accept: 'application/json' } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('status ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        clearTimeout(timer);
+        if (data.overall === 'up') set('up', 'All systems operational');
+        else if (data.overall === 'down') set('down', 'Some checks are down');
+        else if (data.overall === 'pending') set('pending', 'Checks starting');
+        else if (data.overall === 'maintenance') set('pending', 'Under maintenance');
+        else set('unknown', 'Status unavailable');
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        set('unknown', 'Status unavailable');
+      });
   }
 
   function setupReveal() {
@@ -164,15 +193,16 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var saved = localStorage.getItem('theme');
+    var saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (err) { /* storage blocked */ }
     var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     applyTheme(saved || (systemDark ? 'dark' : 'light'));
     setupDiagramTheme();
     revealEmail();
     setupCopyEmail();
     setupTerminal();
-    setupDiagramScroll();
     setupPhaseRail();
+    setupLiveStatus();
     setupReveal();
 
     var btn = document.querySelector('.theme-toggle');

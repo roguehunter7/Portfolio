@@ -10,7 +10,7 @@ Sreeram K R portfolio: 9-phase free-tier cloud case study as static site, plus l
 
 Four independent slices, no shared runtime:
 
-1. Presentation: `site/*.html` + `site/assets/style.css` + `site/assets/site.js` (vanilla ES5 IIFE). No templating, no fetch/XHR, no client data flow. Diagrams are self-contained Archify docs in `site/diagrams/` embedded as `?embed=1` iframes; `site.js` pushes theme into frames via `documentElement` + `localStorage`.
+1. Presentation: `site/*.html` + `site/assets/style.css` + `site/assets/site.js` (vanilla ES5 IIFE). No templating, no bundler. Diagrams are self-contained Archify docs in `site/diagrams/` embedded as `?embed=1` iframes; `site.js` pushes theme into frames via `documentElement` + `localStorage`. Live status pills fetch same-origin `/api/status`, a Pages Function (`site/_worker.js`, routed by `site/_routes.json`) that proxies the public Uptime Kuma status API because Kuma sends no CORS headers.
 2. Site delivery: `scripts/render-pdf.sh` renders `site/resume.html` -> `site/resume.pdf` (headless Chrome, gitignored) then `wrangler pages deploy site` in `.github/workflows/deploy.yml`.
 3. OCI host: `infra/oci/main.tf` `templatefile()` vars -> `infra/oci/cloud-init.yaml.tftpl` (`write_files` b64/gz+b64 + `runcmd: [bash /usr/local/sbin/provision.sh]`) -> `scripts/provision.sh` first-boot. Must stay under 32,000-byte OCI `user_data` cap (~20 KB now).
 4. GCP host: `infra/main.tf` (VPC, IAP-only SSH, e2-micro on Debian 13) renders `infra/startup-script.sh.tftpl` into the VM's `startup-script` metadata with the compose file, bi-weekly maintenance script and tunnel token (`TF_VAR_cloudflare_tunnel_token` <- GitHub secret); `infra/uptime-kuma/docker-compose.yml` runs Uptime Kuma (127.0.0.1:3001) + cloudflared. `.github/workflows/monitor-setup.yml` applies (optional full reset) and polls `https://status.sreeramkr.com/api/entry-page`; no CI shell touches the box.
@@ -19,8 +19,8 @@ Secrets never in repo: CI passes `TF_VAR_*`, writes host `.env` (0600).
 
 ## Key Directories
 
-- `site/`: deploy root. `index.html`, `archive.html` (story source of truth, 9x `article#phase-N` + iframes), `resume.html` (self-contained ATS page), `404.html` (self-contained), `_headers`, `robots.txt`, `llms.txt`, `.well-known/security.txt`.
-- `site/assets/`: `style.css` (682-line token stylesheet), `site.js` (~181-line ES5 IIFE), `og.png`.
+- `site/`: deploy root. `index.html`, `archive.html` (story source of truth, 9x `article#phase-N` + iframes), `resume.html` (self-contained ATS page), `404.html` (self-contained), `_headers`, `_worker.js` + `_routes.json` (live-status proxy), `robots.txt`, `llms.txt`, `.well-known/security.txt`.
+- `site/assets/`: `style.css` (token stylesheet + gradient system), `site.js` (ES5 IIFE: theme, email, terminal, rail, live status, reveal), `favicon.svg`, `og.png`.
 - `site/diagrams/phase1-9*.html`: 10 inlined CSS+JS+SVG diagram docs. Phases 1-8 are Archify 2.14.0 output; `phase9-fleet.html` is a hand-authored inline SVG (same `?embed=1` iframe + theme contract, no Archify spec). `?embed=1` strips chrome on Archify docs, `?present=1` presentation mode.
 - `site/fonts/*.woff2`: Inter + JetBrains Mono 400/500/600, immutable cache — rename on byte change.
 - `infra/main.tf`, `infra/variables.tf` (intentionally empty, static infra): GCP monitor stack, GCS backend.
@@ -41,6 +41,8 @@ No install, no dev server, no build. Preview locally with any static server:
 ```bash
 # site preview
 python3 -m http.server -d site 8000
+# site + Pages Function preview (live status works; plain python server falls back to "Status unavailable")
+npx wrangler pages dev site --port 8788
 # resume PDF (needs google-chrome/chromium on PATH)
 bash scripts/render-pdf.sh site/resume.html site/resume.pdf
 bash scripts/render-pdf.sh  # same defaults
@@ -57,7 +59,7 @@ terraform -chdir=infra/oci init -backend-config=... && terraform -chdir=infra/oc
 
 ## Code Conventions & Common Patterns
 
-- Site: vanilla HTML/CSS/JS only. One shared stylesheet (`:root` tokens, `[data-theme="light"]` overrides, per-component sections, single `prefers-reduced-motion` block). One shared script (`'use strict'` IIFE: theme toggle, iframe theme sync, obfuscated email, copy button, typewriter, `IntersectionObserver` rail/reveal). `resume.html`/`404.html` fully self-contained (inline `<style>`, own theme bootstrap) — do not add shared-css dependency.
+- Site: vanilla HTML/CSS/JS only. One shared stylesheet (`:root` tokens, layered gradient background, `[data-theme="light"]` overrides, per-component sections, single `prefers-reduced-motion` block). One shared script (`'use strict'` IIFE: theme toggle, iframe theme sync, obfuscated email, copy button, typewriter, `IntersectionObserver` rail/reveal, live status fetch from `/api/status`). `resume.html`/`404.html` fully self-contained (inline `<style>`, own theme bootstrap) — do not add shared-css dependency. Copy convention: follow `avoid-ai-writing` (technical-blog profile); no invented facts.
 - Diagrams: never hand-edit generated Archify output (`phase1-8*.html`); edit `tools/diagrams/*.json` spec if present (only phase8 has one) or regenerate via Archify. Exception: `site/diagrams/phase9-fleet.html` is hand-authored inline SVG. Keep the `?embed=1` iframe contract and theme variables.
 - Shell: `#!/bin/bash` or `#!/usr/bin/env bash` + `set -euo pipefail` (`maintenance.sh` omits `-e` by design), `[provision]`-style log prefixes, non-fatal maintenance steps, `0600` for secret files, trap cleanup for temp dirs (see `render-pdf.sh`).
 - Terraform: `required_version >= 1.3` (only `infra/oci/main.tf`; `infra/main.tf` has none), providers `hashicorp/google ~> 8.0` (locked 8.12.0), `oracle/oci ~> 8.0` (locked 8.29.0). `prevent_destroy = true` on backup buckets. Secrets as `sensitive = true` vars fed by `TF_VAR_*`, embedded b64/gz+b64 into cloud-init.
@@ -68,8 +70,8 @@ terraform -chdir=infra/oci init -backend-config=... && terraform -chdir=infra/oc
 ## Important Files
 
 - Entry: `site/index.html`, `site/archive.html`, `site/resume.html`.
-- Edge: `site/_headers`, `site/llms.txt`, `site/robots.txt`, `site/.well-known/security.txt`.
-- Shared: `site/assets/site.js`, `site/assets/style.css`.
+- Edge: `site/_headers`, `site/_worker.js`, `site/_routes.json`, `site/llms.txt`, `site/robots.txt`, `site/.well-known/security.txt`.
+- Shared: `site/assets/site.js`, `site/assets/style.css`, `site/assets/favicon.svg`, `site/assets/og.png`.
 - Data: `resume.json` (master, offline only).
 - OCI: `infra/oci/main.tf`, `infra/oci/variables.tf`, `infra/oci/cloud-init.yaml.tftpl`, `infra/oci/README.md`, `infra/oci/.terraform.lock.hcl`.
 - GCP: `infra/main.tf`, `infra/.terraform.lock.hcl`.

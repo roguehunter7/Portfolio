@@ -54,3 +54,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/settings.json
+
+# Wrangler local dev cache (Pages Functions)
+.wrangler/

@@ -12,11 +12,16 @@
 <meta property="og:image:height" content="630">
 <meta name="theme-color" content="#0b0f19" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <script>
-document.documentElement.dataset.theme =
-  localStorage.getItem('theme') ||
-  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+try {
+  document.documentElement.dataset.theme =
+    localStorage.getItem('theme') ||
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+} catch (e) {
+  document.documentElement.dataset.theme =
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
 </script>
 <script src="/assets/site.js"></script>
 <link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,6 +37,7 @@ document.documentElement.dataset.theme =
         <a href="/">Home</a>
         <a href="/archive" aria-current="page">Archive</a>
         <a href="/resume.html">Resume</a>
+        <a href="https://status.sreeramkr.com" target="_blank" rel="noopener">Status</a>
       </span>
       <button class="theme-toggle" aria-label="Toggle theme">
         <span class="icon-light">&#9728;</span>
@@ -44,13 +50,25 @@ document.documentElement.dataset.theme =
     <h1>Infrastructure <span class="grad-text">Archive</span></h1>
     <p class="tagline measure">
       Nine phases, written as they happened. Each entry has the diagram from that point in time, the
-      <strong>problem</strong> that forced the change, and <strong>how</strong> it was built. Where a decision cost
-      me something later, that is in there too. Every claim traces back to a commit in this repository.
+      <strong>problem</strong> that forced the change, and <strong>how</strong> it was built. Decisions that cost me
+      later are in there too. Every claim traces back to a commit in this repository.
     </p>
     <p class="archive-meta measure">
-      The README once counted nine phases, then I folded them into eight. Phase 9 is a real phase, so the count is
-      back to nine. The commit history still has the finer sequence.
+      The README once counted nine phases, then I folded them into eight. Phase 9 is a real phase, so the count is back
+      to nine. The commit history still has the finer sequence.
     </p>
+    <div class="stats">
+      <a class="stat" href="#phase-9"><span class="stat-num">2</span><span class="stat-label">free-tier hosts</span></a>
+      <a class="stat" href="#phase-9"><span class="stat-num">0</span><span class="stat-label">open ports</span></a>
+      <a class="stat" href="#phase-8"><span class="stat-num">6h</span><span class="stat-label">snapshot cadence</span></a>
+      <a class="stat" href="#phase-9"><span class="stat-num">$0</span><span class="stat-label">per month</span></a>
+    </div>
+    <div class="status-row">
+      <a class="status-pill" href="https://status.sreeramkr.com" target="_blank" rel="noopener" data-status-pill>
+        <span class="status-dot" aria-hidden="true"></span><span data-status-text>Checking status&hellip;</span>
+      </a>
+      <span class="status-meta">live from the Uptime Kuma monitor</span>
+    </div>
   </header>
 
   <div class="archive-layout">
@@ -414,14 +432,13 @@ document.documentElement.dataset.theme =
     </div>
   </div>
 
-  <div class="footer-status">
-    <span class="status-dot"></span>
-    Uptime: 100% &middot; Cloudflare Pages &middot; $0/mo
-  </div>
+  <a class="footer-status" href="https://status.sreeramkr.com" target="_blank" rel="noopener" data-status-pill>
+    <span class="status-dot" aria-hidden="true"></span>
+    <span data-status-text>Checking status&hellip;</span> &middot; Cloudflare Pages &middot; $0/mo
+  </a>
   <div class="footer-links">
     <a href="https://linkedin.com/in/sreeram-k-r" target="_blank" rel="noopener">LinkedIn</a>
     <a href="https://github.com/roguehunter7" target="_blank" rel="noopener">GitHub</a>
-    <a href="https://status.sreeramkr.com" target="_blank" rel="noopener">Status</a>
     <a href="#" class="email-link"></a>
     <a href="/resume.pdf" target="_blank">Resume (PDF)</a>
     <a href="/resume.html" target="_blank">Resume (HTML)</a>

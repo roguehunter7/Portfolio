@@ -35,7 +35,8 @@ commit history in this repository.
 ## Repository layout
 
 ```
-site/                 Static site (Cloudflare Pages): index.html, archive.html, resume.html, assets/
+site/                 Static site (Cloudflare Pages): index.html, archive.html, resume.html, assets/,
+                      plus _worker.js (same-origin live-status proxy for /api/status)
 infra/                Terraform for GCP (main.tf) + Oracle (oci/) + Uptime Kuma monitor stack
 infra/hermes/         Hermes Agent model config (every call runs DeepSeek v4-flash)
 infra/oci/            Ubuntu 24.04 Hermes host: Terraform, cloud-init, runbook

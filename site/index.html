@@ -4,22 +4,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sreeram K R | Infrastructure Engineer</title>
-<meta name="description" content="Sreeram K R, infrastructure engineer. A free-tier cloud case study with no open ports (GCP, Oracle), written phase by phase.">
+<meta name="description" content="Infrastructure engineer in Bangalore. Free-tier cloud case study: two hosts on GCP and Oracle Cloud, no open ports, $0/month, built with Terraform and GitHub Actions.">
 <meta property="og:title" content="Sreeram K R | Infrastructure Engineer">
-<meta property="og:description" content="Cloud infrastructure case study with no open ports. Terraform, GCP, Oracle Cloud, Cloudflare. Full archive at /archive.">
+<meta property="og:description" content="Free-tier cloud infrastructure with no open ports: Terraform, GCP, Oracle Cloud, Cloudflare. Nine phases, written as they happened.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sreeramkr.com">
 <meta property="og:image" content="https://sreeramkr.com/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b0f19" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#060913" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <script>
-document.documentElement.dataset.theme =
-  localStorage.getItem('theme') ||
-  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+try {
+  document.documentElement.dataset.theme =
+    localStorage.getItem('theme') ||
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+} catch (e) {
+  document.documentElement.dataset.theme =
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
 </script>
 <script type="application/ld+json">
 {
@@ -30,10 +35,12 @@ document.documentElement.dataset.theme =
     "name": "Sreeram K R",
     "url": "https://sreeramkr.com",
     "jobTitle": "Infrastructure Engineer",
+    "worksFor": { "@type": "Organization", "name": "TCS" },
+    "address": { "@type": "PostalAddress", "addressLocality": "Bangalore", "addressCountry": "IN" },
     "email": "mailto:contact.sreeramkr@gmail.com",
     "sameAs": ["https://github.com/roguehunter7", "https://linkedin.com/in/sreeram-k-r"],
     "alumniOf": { "@type": "CollegeOrUniversity", "name": "Adi Shankara Institute of Engineering & Technology" },
-    "knowsAbout": ["Terraform", "Google Cloud Platform", "Oracle Cloud", "Docker", "GitHub Actions", "Cloudflare", "Python", "Networking", "Linux", "CI/CD", "Zero Trust"]
+    "knowsAbout": ["Terraform", "Google Cloud Platform", "Oracle Cloud", "Docker", "GitHub Actions", "Cloudflare", "Uptime Kuma", "Python", "Networking", "Linux", "CI/CD", "Zero Trust"]
   }
 }
 </script>
@@ -51,6 +58,7 @@ document.documentElement.dataset.theme =
         <a href="/" aria-current="page">Home</a>
         <a href="/archive">Archive</a>
         <a href="/resume.html">Resume</a>
+        <a href="https://status.sreeramkr.com" target="_blank" rel="noopener">Status</a>
       </span>
       <button class="theme-toggle" aria-label="Toggle theme">
         <span class="icon-light">&#9728;</span>
@@ -62,23 +70,32 @@ document.documentElement.dataset.theme =
   <header class="hero">
     <div class="hero-grid">
       <div class="hero-copy">
+        <p class="hero-now js-reveal"><span class="now-dot" aria-hidden="true"></span>System Engineer at TCS &middot; Bangalore</p>
         <h1 class="js-reveal">Sreeram <span class="grad-text">K R</span></h1>
         <div class="subtitle js-reveal">Infrastructure Engineer</div>
-        <p class="hero-now js-reveal"><span class="now-dot" aria-hidden="true"></span>Right now: two free-tier hosts, one Hermes box behind no open ports, and an independent monitor watching it.</p>
         <p class="tagline js-reveal">
-          I build infrastructure that stays cheap and hard to reach. This site is the case study: a portfolio
-          that moved from a hand-built VM to the edge, then back onto two free-tier hosts that cost nothing and
-          expose nothing. Every phase is written down, including the ones I got wrong.
+          I build and run infrastructure that stays cheap and hard to reach. This site is the case study: a portfolio
+          that moved from a hand-built VM to Cloudflare Pages, then onto two free-tier hosts with no open ports.
+          Nine phases, written as they happened, including the reversals.
         </p>
         <div class="tag-row js-reveal">
           <span class="tag">Terraform</span><span class="tag">GCP</span><span class="tag">Oracle Cloud</span>
           <span class="tag">Cloudflare</span><span class="tag">GitHub Actions</span>
         </div>
         <div class="links-bar js-reveal">
-          <a href="/resume.html" class="btn-primary">View Resume</a>
-          <a href="/resume.pdf" class="btn-ghost" download="Sreeram-K-R-Resume.pdf" title="Download the one-page resume as PDF">Download PDF</a>
-          <a href="#" class="email-link"></a>
-          <button type="button" class="copy-email" aria-label="Copy email address">copy</button>
+          <a href="/archive" class="btn-primary">Read the case study</a>
+          <a href="/resume.html" class="btn-ghost">Resume</a>
+          <a href="/resume.pdf" class="btn-ghost" download="Sreeram-K-R-Resume.pdf" title="Download the one-page resume as PDF">PDF</a>
+          <span class="email-copy">
+            <a href="#" class="email-link"></a>
+            <button type="button" class="copy-email" aria-label="Copy email address">copy</button>
+          </span>
+        </div>
+        <div class="status-row js-reveal">
+          <a class="status-pill" href="https://status.sreeramkr.com" target="_blank" rel="noopener" data-status-pill>
+            <span class="status-dot" aria-hidden="true"></span><span data-status-text>Checking status&hellip;</span>
+          </a>
+          <span class="status-meta">live from the Uptime Kuma monitor</span>
         </div>
       </div>
 
@@ -87,7 +104,7 @@ document.documentElement.dataset.theme =
            aria-hidden="false">
         <div class="terminal-bar">
           <span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span>
-          <span class="t-title">sreeramkr: deploy</span>
+          <span class="t-title">sreeramkr: fleet</span>
         </div>
         <div class="terminal-body">
           <div class="t-line"><span class="t-prompt">$</span> <span class="t-cmd" data-type="terraform apply --auto-approve"></span><span class="t-caret" aria-hidden="true"></span></div>
@@ -97,12 +114,12 @@ document.documentElement.dataset.theme =
           <div class="t-line t-ok" aria-hidden="true">active</div>
           <div class="t-line" aria-hidden="true"><span class="t-prompt">$</span> sudo hermes-backup.sh</div>
           <div class="t-line t-ok" aria-hidden="true">&#10003; snapshot uploaded &#183; hermes-backups</div>
-          <div class="t-line t-dim" aria-hidden="true">&#10003; cloudflared registered &#183; 2 routes, 0 open ports</div>
+          <div class="t-line t-dim" aria-hidden="true">&#10003; cloudflared registered &#183; 0 open ports</div>
           <div class="t-line" aria-hidden="true"><span class="t-prompt">$</span> ss -ltn | grep -E ':(22|9119)'</div>
           <div class="t-line t-dim" aria-hidden="true">LISTEN 127.0.0.1:22 &#183; sshd</div>
           <div class="t-line t-dim" aria-hidden="true">LISTEN 0.0.0.0:9119 &#183; dashboard, ufw denies inbound</div>
           <div class="t-line" aria-hidden="true"><span class="t-prompt">$</span> curl -fsS https://status.sreeramkr.com/api/entry-page</div>
-          <div class="t-line t-ok" aria-hidden="true">&#10003; monitor live &#183; Hermes + site checks, 0 open ports</div>
+          <div class="t-line t-ok" aria-hidden="true">&#10003; monitor live &#183; site + Hermes checks</div>
         </div>
       </div>
     </div>
@@ -117,17 +134,43 @@ document.documentElement.dataset.theme =
 
   <figure class="diagram-container diagram-container--home">
     <iframe class="diagram-frame" src="/diagrams/phase9-fleet.html?embed=1" style="aspect-ratio: 1280 / 700" title="Current fleet: Hermes host and Uptime Kuma monitor host" loading="lazy"></iframe>
-    <figcaption>The current fleet. One Hermes host that restores itself from a six-hourly snapshot, and an independent Uptime Kuma monitor on the second free-tier box. Both are reachable only through outbound tunnels; the monitor's status page is the one public surface.</figcaption>
+    <figcaption>The current fleet: one Hermes host with six-hourly snapshots, and an independent Uptime Kuma monitor on the second free-tier box. Both reach the internet through outbound tunnels; the monitor's status page is the only inbound surface.</figcaption>
   </figure>
 
-  <h2 class="section-title">The Story</h2>
-  <p class="section-sub">Nine phases, from a hand-deployed VM to two free-tier hosts with no open ports. Every phase has its own diagram, and the reversals are in there too.</p>
+  <h2 class="section-title">Selected work</h2>
+  <p class="section-sub">One long-running case study, one automation toolkit, and one live service.</p>
+  <div class="work-grid">
+    <article class="work-card js-reveal">
+      <span class="work-kicker">Case study</span>
+      <h3>Zero-ingress free-tier fleet</h3>
+      <p>Two free-tier hosts on GCP and Oracle Cloud, both built from Terraform. Every request arrives through an outbound tunnel, no inbound port is open, and the bill stays at $0/month.</p>
+      <div class="work-tags"><span>Terraform</span><span>GCP</span><span>Oracle Cloud</span><span>Cloudflare</span></div>
+      <a href="/archive#phase-9">Read phase 9 &rarr;</a>
+    </article>
+    <article class="work-card js-reveal">
+      <span class="work-kicker">Network automation</span>
+      <h3>Network survey toolkit</h3>
+      <p>Parsed multi-vendor CLI from 4 sites and 2,000+ devices into a validated schema. The survey shipped in under 2 months against a 4-month manual baseline and identified 500+ unused IPs.</p>
+      <div class="work-tags"><span>Python</span><span>Pydantic</span><span>NetworkX</span><span>SQLite</span></div>
+      <a href="https://github.com/roguehunter7/network-survey-automation" target="_blank" rel="noopener">View repository &rarr;</a>
+    </article>
+    <article class="work-card js-reveal">
+      <span class="work-kicker">Live service</span>
+      <h3>Uptime Kuma monitor</h3>
+      <p>A public status page watching this site and the Hermes host. Uptime Kuma and cloudflared run as one Compose stack on a GCP e2-micro, provisioned by Terraform.</p>
+      <div class="work-tags"><span>Uptime Kuma</span><span>Docker</span><span>Debian</span><span>Terraform</span></div>
+      <a href="https://status.sreeramkr.com" target="_blank" rel="noopener">Open status page &rarr;</a>
+    </article>
+  </div>
+
+  <h2 class="section-title">The story</h2>
+  <p class="section-sub">Nine phases, from a hand-deployed VM to two free-tier hosts with no open ports. Each phase has its own diagram and the reason behind it.</p>
 
   <ol class="timeline">
     <li class="js-reveal">
       <span class="tl-num">01</span><span class="tl-title">Bootstrap &amp; GitOps polling</span>
       <span class="tl-status historical">Historical</span>
-      <div class="tl-gist">A VM that redeployed itself whenever the repo changed. It worked, and I could not tell which commit was live.</div>
+      <div class="tl-gist">A VM redeployed itself whenever the repo changed. It worked, and I could not tell which commit was live.</div>
     </li>
     <li class="js-reveal">
       <span class="tl-num">02</span><span class="tl-title">Observability &amp; IaC serverless</span>
@@ -135,9 +178,9 @@ document.documentElement.dataset.theme =
       <div class="tl-gist">First I could see what the box was doing. Then I rewrote the deployment in Terraform and tried serverless.</div>
     </li>
     <li class="js-reveal">
-      <span class="tl-num">03</span><span class="tl-title">No-Open-Ports Docker Compose</span>
+      <span class="tl-num">03</span><span class="tl-title">No-open-ports Docker Compose</span>
       <span class="tl-status historical">Historical</span>
-      <div class="tl-gist">The serverless bill arrived. Everything went back to one VM, this time with no open ports at all.</div>
+      <div class="tl-gist">The serverless bill arrived. Everything moved back to one VM, this time with no open ports at all.</div>
     </li>
     <li class="js-reveal">
       <span class="tl-num">04</span><span class="tl-title">Edge migration to Cloudflare Pages</span>
@@ -167,7 +210,7 @@ document.documentElement.dataset.theme =
     <li class="js-reveal status-live">
       <span class="tl-num">09</span><span class="tl-title">Vault retired, monitor live</span>
       <span class="tl-status live">Live</span>
-      <div class="tl-gist">The password vault was no longer needed. The GCP box was rebuilt as an independent Uptime Kuma monitor and public status page.</div>
+      <div class="tl-gist">The password vault was no longer needed. I rebuilt the GCP box as an independent Uptime Kuma monitor and public status page.</div>
     </li>
   </ol>
 
@@ -176,14 +219,13 @@ document.documentElement.dataset.theme =
   </div>
 
   <!-- FOOTER -->
-  <div class="footer-status">
-    <span class="status-dot"></span>
-    Uptime: 100% &middot; Cloudflare Pages &middot; $0/mo
-  </div>
+  <a class="footer-status" href="https://status.sreeramkr.com" target="_blank" rel="noopener" data-status-pill>
+    <span class="status-dot" aria-hidden="true"></span>
+    <span data-status-text>Checking status&hellip;</span> &middot; Cloudflare Pages &middot; $0/mo
+  </a>
   <div class="footer-links">
     <a href="https://linkedin.com/in/sreeram-k-r" target="_blank" rel="noopener">LinkedIn</a>
     <a href="https://github.com/roguehunter7" target="_blank" rel="noopener">GitHub</a>
-    <a href="https://status.sreeramkr.com" target="_blank" rel="noopener">Status</a>
     <a href="#" class="email-link"></a>
     <a href="/resume.pdf" target="_blank">Resume (PDF)</a>
     <a href="/resume.html" target="_blank">Resume (HTML)</a>
