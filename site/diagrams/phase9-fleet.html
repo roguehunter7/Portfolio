@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 9 architecture diagram: the monitored two-box fleet</title>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('archify-theme') || localStorage.getItem('theme'); } catch (e) {}
+  if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+  :root, html[data-theme="dark"] {
+    --bg: #0b0f19;
+    --panel: #111827;
+    --panel2: #141d2e;
+    --chip: #0e1524;
+    --border: #26344a;
+    --text: #e2e8f0;
+    --dim: #94a3b8;
+    --blue: #60a5fa;
+    --green: #4ade80;
+    --violet: #a78bfa;
+    --amber: #fbbf24;
+  }
+  html[data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --chip: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --dim: #64748b;
+    --blue: #2563eb;
+    --green: #16a34a;
+    --violet: #7c3aed;
+    --amber: #d97706;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; background: var(--bg); color: var(--text); }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  svg { display: block; width: 100%; height: 100%; }
+  .panel { fill: var(--panel2); stroke: var(--border); stroke-width: 1.5; }
+  .box { fill: var(--panel); stroke: var(--border); stroke-width: 1.5; }
+  .chip { fill: var(--chip); stroke: var(--border); stroke-width: 1; }
+  .title { font-size: 15px; font-weight: 600; fill: var(--text); }
+  .label { font-size: 13px; font-weight: 600; fill: var(--text); }
+  .small { font-size: 11px; fill: var(--dim); }
+  .tiny { font-size: 10px; fill: var(--dim); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .flow { fill: none; stroke-width: 1.7; }
+  .f-blue { stroke: var(--blue); marker-end: url(#arr-blue); }
+  .f-green { stroke: var(--green); marker-end: url(#arr-green); }
+  .f-violet { stroke: var(--violet); marker-end: url(#arr-violet); }
+  .f-amber { stroke: var(--amber); marker-end: url(#arr-amber); }
+  .l-blue { fill: var(--blue); }
+  .l-green { fill: var(--green); }
+  .l-violet { fill: var(--violet); }
+  .l-amber { fill: var(--amber); }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1280 700" preserveAspectRatio="xMidYMid meet" role="img"
+     aria-label="Phase 9 fleet: public visitors reach Cloudflare Pages and a public status page. A GCP e2-micro runs Uptime Kuma and cloudflared, probing the site and the Oracle Hermes host and receiving snapshot heartbeats. The Oracle host runs Hermes natively under systemd with six-hourly snapshots to OCI Object Storage; admin arrives through Cloudflare Access.">
+  <defs>
+    <marker id="arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="var(--blue)"/></marker>
+    <marker id="arr-green" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="var(--green)"/></marker>
+    <marker id="arr-violet" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="var(--violet)"/></marker>
+    <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="var(--amber)"/></marker>
+  </defs>
+
+  <!-- Public path -->
+  <rect class="box" x="30" y="40" width="150" height="64" rx="10"/>
+  <text class="label" x="105" y="68" text-anchor="middle">Public visitors</text>
+  <text class="small" x="105" y="86" text-anchor="middle">status page</text>
+
+  <rect class="box" x="230" y="40" width="190" height="64" rx="10"/>
+  <text class="label" x="325" y="68" text-anchor="middle">Cloudflare Edge</text>
+  <text class="small" x="325" y="86" text-anchor="middle">Pages · Tunnel · Access</text>
+
+  <rect class="box" x="480" y="28" width="250" height="58" rx="10"/>
+  <text class="label" x="605" y="53" text-anchor="middle">sreeramkr.com</text>
+  <text class="small" x="605" y="71" text-anchor="middle">Cloudflare Pages · static site</text>
+
+  <rect class="box" x="480" y="108" width="250" height="58" rx="10"/>
+  <text class="label mono" x="605" y="133" text-anchor="middle">status.sreeramkr.com</text>
+  <text class="small" x="605" y="151" text-anchor="middle">public status page · admin login</text>
+
+  <!-- GCP monitor host -->
+  <rect class="panel" x="820" y="24" width="430" height="236" rx="14"/>
+  <text class="title" x="840" y="50">GCP e2-micro · Debian 13</text>
+  <text class="small" x="1230" y="50" text-anchor="end">monitor host</text>
+
+  <rect class="chip" x="840" y="66" width="190" height="56" rx="8"/>
+  <text class="label" x="854" y="88">Uptime Kuma 2-slim</text>
+  <text class="small mono" x="854" y="106">127.0.0.1:3001</text>
+
+  <rect class="chip" x="1040" y="66" width="190" height="56" rx="8"/>
+  <text class="label" x="1054" y="88">cloudflared</text>
+  <text class="small" x="1054" y="106">outbound tunnel</text>
+
+  <rect class="chip" x="840" y="138" width="190" height="56" rx="8"/>
+  <text class="label" x="854" y="160">Terraform apply</text>
+  <text class="small" x="854" y="178">VPC · VM · startup script</text>
+
+  <rect class="chip" x="1040" y="138" width="190" height="56" rx="8"/>
+  <text class="label" x="1054" y="160">cron 1st + 15th</text>
+  <text class="small" x="1054" y="178">OS + images → reboot</text>
+
+  <text class="small" x="1035" y="226" text-anchor="middle">token via TF_VAR · bi-weekly updates · no open ports</text>
+
+  <!-- Oracle Hermes host -->
+  <rect class="panel" x="820" y="350" width="430" height="300" rx="14"/>
+  <text class="title" x="840" y="378">Oracle A1.Flex · Ubuntu 24.04</text>
+  <text class="small" x="1230" y="378" text-anchor="end">Hermes host</text>
+
+  <rect class="chip" x="840" y="396" width="190" height="58" rx="8"/>
+  <text class="label" x="854" y="418">Hermes gateway</text>
+  <text class="small" x="854" y="436">systemd · Telegram long poll</text>
+
+  <rect class="chip" x="1040" y="396" width="190" height="58" rx="8"/>
+  <text class="label" x="1054" y="418">dashboard :9119</text>
+  <text class="small" x="1054" y="436">ufw + Access</text>
+
+  <rect class="chip" x="840" y="470" width="190" height="54" rx="8"/>
+  <text class="label" x="854" y="492">sshd :22</text>
+  <text class="small" x="854" y="510">loopback only</text>
+
+  <rect class="chip" x="1040" y="470" width="190" height="54" rx="8"/>
+  <text class="label" x="1054" y="492">cloudflared</text>
+  <text class="small" x="1054" y="510">routes behind Access</text>
+
+  <rect class="chip" x="840" y="540" width="390" height="46" rx="8"/>
+  <text class="small" x="854" y="568">systemd timer · six-hourly snapshot → OCI Object Storage</text>
+
+  <text class="small" x="1035" y="620" text-anchor="middle">native Hermes · state restored at first boot</text>
+
+  <!-- Storage and external actors -->
+  <rect class="box" x="470" y="470" width="240" height="60" rx="10"/>
+  <text class="label" x="590" y="495" text-anchor="middle">OCI Object Storage</text>
+  <text class="small" x="590" y="514" text-anchor="middle">hermes-backups · newest 10 kept</text>
+
+  <rect class="box" x="30" y="380" width="150" height="64" rx="10"/>
+  <text class="label" x="105" y="408" text-anchor="middle">You</text>
+  <text class="small" x="105" y="426" text-anchor="middle">SSH + dashboard</text>
+
+  <rect class="box" x="30" y="560" width="150" height="64" rx="10"/>
+  <text class="label" x="105" y="588" text-anchor="middle">Telegram</text>
+  <text class="small" x="105" y="606" text-anchor="middle">long poll</text>
+
+  <!-- Flows -->
+  <line class="flow f-blue" x1="180" y1="72" x2="226" y2="72"/>
+  <path class="flow f-blue" d="M420 55 H450 V57 H476"/>
+  <path class="flow f-blue" d="M420 90 H450 V137 H476"/>
+
+  <!-- monitor path to status page (status -> tunnel -> Kuma) -->
+  <line class="flow f-blue" x1="734" y1="137" x2="816" y2="137"/>
+  <text class="tiny l-blue" x="775" y="128" text-anchor="middle">tunnel</text>
+
+  <!-- monitor probes the site -->
+  <line class="flow f-green" x1="816" y1="57" x2="734" y2="57"/>
+  <text class="tiny l-green" x="775" y="48" text-anchor="middle">HTTP probe</text>
+
+  <!-- monitor probes and receives heartbeats from Hermes host -->
+  <line class="flow f-green" x1="1035" y1="260" x2="1035" y2="346"/>
+  <text class="tiny l-green" x="1045" y="298">HTTP check</text>
+  <text class="tiny l-green" x="1045" y="312">snapshot push</text>
+
+  <!-- operator reaches Hermes via tunnel + Access -->
+  <line class="flow f-violet" x1="180" y1="412" x2="816" y2="412"/>
+  <text class="tiny l-violet" x="500" y="402" text-anchor="middle">SSH + dashboard via tunnel + Access</text>
+
+  <!-- Hermes long-polls Telegram outbound -->
+  <line class="flow f-violet" x1="816" y1="592" x2="184" y2="592"/>
+  <text class="tiny l-violet" x="500" y="582" text-anchor="middle">long poll (outbound)</text>
+
+  <!-- snapshots to Object Storage -->
+  <line class="flow f-amber" x1="816" y1="500" x2="714" y2="500"/>
+  <text class="tiny l-amber" x="765" y="491" text-anchor="middle">snapshots</text>
+</svg>
+</body>
+</html>

@@ -3,8 +3,8 @@
   "meta": {
     "name": "Sreeram K R",
     "title": "Network Engineer - L2/L3 Operations & Network Automation",
-    "updated": "2026-09-21",
-    "availability": "Serving notice period; last working day 2026-09-25",
+    "updated": "2026-12-20",
+    "availability": "Available for new opportunities",
     "contact": {
       "phone": "+91-7293280942",
       "email": "contact.sreeramkr@gmail.com",
@@ -21,7 +21,7 @@
   },
 
   "summary": {
-    "text": "Network and infrastructure engineer with hands-on L2/L3 operations across a 1,000+ system, 70-subnet enterprise estate: L3-to-L2 migrations, VLAN trunking, Active Directory DNS, and firewall drop-log RCA in Splunk. Automates network operations in Python (Netmiko, NetworkX, SQLite): built and led a 4-site physical switch survey covering 2,000+ network devices, parsed multi-vendor CLI output (Cisco, HP, D-Link, Huawei, Aruba) into a validated schema, and cut the manual baseline from 4 months to under 2. Held 24/7 solo L1/L2 operations for 3 consecutive months with 100% first-contact resolution and zero escalations. Serving notice period, last working day 25 September 2026.",
+    "text": "Network and infrastructure engineer with hands-on L2/L3 operations across a 1,000+ system, 70-subnet enterprise estate: L3-to-L2 migrations, VLAN trunking, Active Directory DNS, and firewall drop-log RCA in Splunk. Automates network operations in Python (Netmiko, NetworkX, SQLite): built and led a 4-site physical switch survey covering 2,000+ network devices, parsed multi-vendor CLI output (Cisco, HP, D-Link, Huawei, Aruba) into a validated schema, and cut the manual baseline from 4 months to under 2. Held 24/7 solo L1/L2 operations for 3 consecutive months with 100% first-contact resolution and zero escalations. Runs a $0/month zero-ingress personal cloud across GCP and Oracle Cloud with an independent Uptime Kuma monitor.",
     "keywords": [
       "L2/L3", "routing and switching", "VLAN trunking", "subnetting", "IP address management",
       "CDP/LLDP", "multi-vendor CLI", "Cisco IOS", "network automation", "Python", "Netmiko", "NetworkX",
@@ -34,14 +34,14 @@
     {
       "category": "Infrastructure & SRE",
       "items": [
-        { "name": "GCP", "level": "advanced", "context": "Compute Engine, VPC, GCS, Cloud Run, IAP, WIF, all used in production personal and client infra" },
+        { "name": "GCP", "level": "advanced", "context": "Compute Engine, VPC, GCS, Cloud Run, IAP, WIF; e2-micro monitor host and serverless history" },
         { "name": "Terraform (IaC)", "level": "advanced", "context": "state-locked declarative provisioning of VPCs, firewalls, instances" },
         { "name": "Docker / Docker Compose", "level": "advanced", "context": "multi-container stacks on unprivileged, private bridge networks" },
-        { "name": "GitHub Actions (CI/CD)", "level": "advanced", "context": "OIDC/WIF keyless auth, IAP SSH deploys, Cloudflare Pages deploys" },
+        { "name": "GitHub Actions (CI/CD)", "level": "advanced", "context": "OIDC/WIF keyless auth, Terraform-provisioned hosts, Cloudflare Pages deploys" },
         { "name": "Cloudflare Pages", "level": "intermediate", "context": "static hosting, hardened _headers policy, custom domain, wrangler deploys" },
         { "name": "GCP IAP", "level": "advanced", "context": "zero-trust SSH-only access, no public ports" },
         { "name": "Oracle Cloud (OCI)", "level": "intermediate", "context": "Always Free A1.Flex (2 OCPU/12 GB), VCN with no security group (host ufw denies inbound), budget + quota cost guardrails" },
-        { "name": "Vaultwarden", "level": "intermediate", "context": "self-hosted vault container behind cloudflared tunnel, least-privilege GCS backups" }
+        { "name": "Uptime Kuma / Monitoring", "level": "intermediate", "context": "independent uptime monitor behind a cloudflared tunnel; public status page; Terraform-provisioned on a GCP e2-micro" }
       ]
     },
     {
@@ -93,7 +93,7 @@
       "client": "Honeywell",
       "type": "full-time",
       "start": "2025-01",
-      "end": null,
+      "end": "2026-09",
       "location": "Pune / Bangalore, India",
       "context": "Enterprise IT outsourcing for Honeywell (Endpoint Operations + network estate): large-scale system configuration, bare-metal imaging, network access control, deployment operations and platform reliability across a 1,000+ system, 70-subnet estate. Also led the Bangalore-client physical network survey: built the automation toolkit, then ran the survey across 4 sites and 2,000+ network devices, delivering in under 2 months against a 4-month manual baseline.",
       "achievements": [
@@ -221,7 +221,7 @@
     {
       "name": "Zero-Trust Cloud Infrastructure & GitOps Pipeline",
       "url": "https://sreeramkr.com",
-      "context": "Public case-study repo (roguehunter7/Portfolio) demonstrating zero-ingress infrastructure on free-tier cloud (GCP + Oracle Cloud), deployed keyless from GitHub Actions; site served at the edge on Cloudflare Pages behind a Cloudflare Tunnel.",
+      "context": "Public case-study repo (roguehunter7/Portfolio) demonstrating zero-ingress infrastructure on free-tier cloud (GCP + Oracle Cloud), deployed keyless from GitHub Actions; site served at the edge on Cloudflare Pages, with a separate GCP monitor publishing a public status page through a Cloudflare Tunnel.",
       "achievements": [
         {
           "what": "Declaratively provisioned a zero-trust GCP environment with Terraform: custom VPC, deny-all ingress firewall (0-65535), IAP-only SSH (35.235.240.0/20), e2-micro instance, state-locked GCS backend.",
@@ -245,10 +245,10 @@
           "skills_used": ["Oracle Cloud (OCI)", "Terraform", "cloud budgets/quota"]
         },
         {
-          "what": "Built a keyless CI/CD pipeline on GitHub Actions using Workload Identity Federation (WIF) and OIDC: IAP-SSH deploys for the vault host and wrangler pages deploy for the site under a hardened _headers policy (HSTS, nosniff, frame denial, Permissions-Policy; no CSP by design); the Hermes host restores its own state from Object Storage at first boot, so CI never needs a shell on it.",
+          "what": "Built a keyless CI/CD pipeline on GitHub Actions using Workload Identity Federation (WIF) and OIDC: wrangler Pages deploys for the site under a hardened _headers policy (HSTS, nosniff, frame denial, Permissions-Policy; no CSP by design), and a Terraform-provisioned monitor host whose tunnel token and Compose stack are injected at boot (CI never opens a shell); the Hermes host restores its own state from Object Storage at first boot.",
           "why": "No long-lived cloud credentials in CI; static content served at the edge.",
           "impact": "Zero static keys; one commit renders the ATS-safe resume PDF and publishes the site.",
-          "evidence": ".github/workflows/deploy.yml + scripts/render-pdf.sh",
+          "evidence": ".github/workflows/deploy.yml + .github/workflows/monitor-setup.yml + scripts/render-pdf.sh",
           "skills_used": ["GitHub Actions", "OIDC", "WIF", "Cloudflare Pages", "IAP SSH", "Cloudflare Access"]
         },
         {
@@ -259,7 +259,7 @@
           "skills_used": ["Go (Golang)", "Google Cloud Run", "Cloud Firestore", "HTTP caching"]
         },
         {
-          "what": "Isolated services on a private Docker Compose network reached only through an outbound Cloudflare Tunnel (remote-managed), exposing zero host ports.",
+          "what": "Isolated services on a private Docker Compose network reached only through an outbound Cloudflare Tunnel (remote-managed), exposing zero host ports; Uptime Kuma and cloudflared run as one stack on the monitor host.",
           "why": "Inbound-only via an outbound connection; nothing reachable from the internet except through Cloudflare.",
           "impact": "Zero host ports exposed; $0/month across the stack.",
           "evidence": "docker-compose + cloudflared",
@@ -282,7 +282,7 @@
         {
           "what": "Snapshotted the agent's state to a private OCI Object Storage bucket every six hours using the instance principal (no API key on the box), and made the host restore the newest snapshot itself at first boot. A rebuild is one workflow run, and a reset wipes the instance and the bucket for a factory-fresh agent.",
           "why": "The box is disposable; the agent's sessions, skills and memories are not.",
-          "impact": "A rebuild is one workflow run with at most six hours of state loss; restore refuses archives with absolute or parent-traversal paths.",
+          "impact": "A rebuild is one workflow run with at most six hours of state loss.",
           "evidence": "scripts/hermes-backup.sh + scripts/hermes-restore.sh",
           "skills_used": ["OCI Object Storage", "instance principal", "bash", "cron"]
         },
@@ -303,30 +303,30 @@
       ]
     },
     {
-      "name": "Vaultwarden: Zero-Ingress Self-Hosted Password Vault",
-      "url": "https://vault.sreeramkr.com",
-      "context": "The freed GCP e2-micro re-purposed into a hardened self-hosted password manager: loopback-only on :8000 behind a Cloudflare Tunnel, a least-privilege service account, and nightly SQLite backups to a private GCS bucket.",
+      "name": "Uptime Kuma: Independent Zero-Ingress Monitor",
+      "url": "https://status.sreeramkr.com",
+      "context": "Free-tier GCP e2-micro rebuilt from Terraform into an independent monitor for the site and the Oracle Hermes host. Replaced Vaultwarden, which was retired once a managed password manager covered it.",
       "achievements": [
         {
-          "what": "Ran Vaultwarden as a single container bound to loopback :8000 with a cloudflared container behind a remote-managed Cloudflare Tunnel (vault.sreeramkr.com).",
-          "why": "A credential store must have no reachable management surface.",
-          "impact": "Deny-all firewall + IAP-only SSH; zero public ports.",
-          "evidence": "infra/vaultwarden/docker-compose.yml + main.tf firewall",
-          "skills_used": ["Vaultwarden", "Docker Compose", "cloudflared", "GCP IAP"]
+          "what": "Rebuilt the GCP stack from empty Terraform state: VPC, deny-all ingress firewall, IAP-only SSH, no-role service account and a Debian 13 e2-micro, with Uptime Kuma (slim image) and cloudflared as one Compose stack.",
+          "why": "A monitor should not live on the host it watches; the second free-tier cloud makes a useful watchtower.",
+          "impact": "Independent checks on the site and Hermes; $0/month; zero open ports.",
+          "evidence": "infra/main.tf + infra/uptime-kuma/docker-compose.yml",
+          "skills_used": ["Terraform", "GCP", "Debian", "Docker Compose", "cloudflared", "Uptime Kuma"]
         },
         {
-          "what": "Handled secrets with strict hygiene: Argon2 admin token and config in a root-owned 0600 .env written by CI (correct $ escaping), signups disabled, short admin session lifetime.",
-          "why": "Signups off and secrets never baked into images or the repo.",
-          "impact": "Admin reachable only through the tunnel; no leaked credentials.",
-          "evidence": ".github/workflows/vaultwarden-setup.yml env_file",
-          "skills_used": ["Vaultwarden", "GitHub Actions", "env_file", "bash"]
+          "what": "Injected the tunnel token, Compose file and maintenance script through Terraform's startup-script metadata (TF_VAR from a GitHub secret), so one apply builds the host and CI only polls the public endpoint; no CI shell touches the VM.",
+          "why": "One source of truth and no post-apply SSH glue.",
+          "impact": "Whole host rebuilds from one apply; IAP SSH remains as the manual admin backdoor.",
+          "evidence": ".github/workflows/monitor-setup.yml + infra/startup-script.sh.tftpl",
+          "skills_used": ["Terraform", "GitHub Actions", "WIF/OIDC", "startup script", "GitHub Secrets"]
         },
         {
-          "what": "Backed up nightly using a least-privilege SA (roles/storage.objectUser) on one private GCS bucket, uploading the SQLite DB via the instance's metadata token and pruning to the newest 10.",
-          "why": "No keys on the host; the backup SA can never touch the tfstate bucket.",
-          "impact": "Credential-free, auto-pruned off-site backups at $0.",
-          "evidence": "infra/vaultwarden/backup.sh",
-          "skills_used": ["GCS", "SQLite", "bash", "IAM", "systemd/cron"]
+          "what": "Served a public status page at status.sreeramkr.com through the outbound tunnel with admin at /dashboard behind Uptime Kuma's login, and a bi-weekly cron that upgrades OS packages and both container images then reboots.",
+          "why": "Public visibility into uptime while keeping admin private, and a small, current box without manual patching.",
+          "impact": "Public status page plus independent checks; bi-weekly patching and reboot.",
+          "evidence": "infra/uptime-kuma/docker-compose.yml + infra/uptime-kuma/maintenance.sh",
+          "skills_used": ["Uptime Kuma", "Cloudflare Tunnel", "cron", "Debian", "monitoring"]
         }
       ]
     },

@@ -4,7 +4,7 @@ Static portfolio + IaC repo. No JS framework, no bundler, no `package.json` (git
 
 ## Project Overview
 
-Sreeram K R portfolio: 8-phase free-tier cloud case study as static site, plus live infra it documents. Two hosts: OCI A1.Flex Ubuntu 24.04 (native Hermes agent) and GCP e2-micro Debian 13 (dockerised Uptime Kuma monitor). All deploys manual (`workflow_dispatch` only).
+Sreeram K R portfolio: 9-phase free-tier cloud case study as static site, plus live infra it documents. Two hosts: OCI A1.Flex Ubuntu 24.04 (native Hermes agent) and GCP e2-micro Debian 13 (dockerised Uptime Kuma monitor). All deploys manual (`workflow_dispatch` only).
 
 ## Architecture & Data Flow
 
@@ -19,9 +19,9 @@ Secrets never in repo: CI passes `TF_VAR_*`, writes host `.env` (0600).
 
 ## Key Directories
 
-- `site/`: deploy root. `index.html`, `archive.html` (385-line story source of truth, 8x `article#phase-N` + iframes), `resume.html` (self-contained ATS page), `404.html` (self-contained), `_headers`, `robots.txt`, `llms.txt`, `.well-known/security.txt`.
+- `site/`: deploy root. `index.html`, `archive.html` (story source of truth, 9x `article#phase-N` + iframes), `resume.html` (self-contained ATS page), `404.html` (self-contained), `_headers`, `robots.txt`, `llms.txt`, `.well-known/security.txt`.
 - `site/assets/`: `style.css` (682-line token stylesheet), `site.js` (~181-line ES5 IIFE), `og.png`.
-- `site/diagrams/phase1-8*.html`: 9 inlined CSS+JS+SVG Archify 2.14.0 viewer docs. `?embed=1` strips chrome, `?present=1` presentation mode.
+- `site/diagrams/phase1-9*.html`: 10 inlined CSS+JS+SVG diagram docs. Phases 1-8 are Archify 2.14.0 output; `phase9-fleet.html` is a hand-authored inline SVG (same `?embed=1` iframe + theme contract, no Archify spec). `?embed=1` strips chrome on Archify docs, `?present=1` presentation mode.
 - `site/fonts/*.woff2`: Inter + JetBrains Mono 400/500/600, immutable cache — rename on byte change.
 - `infra/main.tf`, `infra/variables.tf` (intentionally empty, static infra): GCP monitor stack, GCS backend.
 - `infra/oci/`: `main.tf`, `variables.tf` (`TF_VAR_*` inputs), `cloud-init.yaml.tftpl`, `README.md` (only real runbook).
@@ -58,7 +58,7 @@ terraform -chdir=infra/oci init -backend-config=... && terraform -chdir=infra/oc
 ## Code Conventions & Common Patterns
 
 - Site: vanilla HTML/CSS/JS only. One shared stylesheet (`:root` tokens, `[data-theme="light"]` overrides, per-component sections, single `prefers-reduced-motion` block). One shared script (`'use strict'` IIFE: theme toggle, iframe theme sync, obfuscated email, copy button, typewriter, `IntersectionObserver` rail/reveal). `resume.html`/`404.html` fully self-contained (inline `<style>`, own theme bootstrap) — do not add shared-css dependency.
-- Diagrams: never hand-edit `site/diagrams/*.html` output; edit `tools/diagrams/*.json` spec if present (only phase8 has one) or regenerate via Archify, keep `?embed=1` iframe contract.
+- Diagrams: never hand-edit generated Archify output (`phase1-8*.html`); edit `tools/diagrams/*.json` spec if present (only phase8 has one) or regenerate via Archify. Exception: `site/diagrams/phase9-fleet.html` is hand-authored inline SVG. Keep the `?embed=1` iframe contract and theme variables.
 - Shell: `#!/bin/bash` or `#!/usr/bin/env bash` + `set -euo pipefail` (`maintenance.sh` omits `-e` by design), `[provision]`-style log prefixes, non-fatal maintenance steps, `0600` for secret files, trap cleanup for temp dirs (see `render-pdf.sh`).
 - Terraform: `required_version >= 1.3` (only `infra/oci/main.tf`; `infra/main.tf` has none), providers `hashicorp/google ~> 8.0` (locked 8.12.0), `oracle/oci ~> 8.0` (locked 8.29.0). `prevent_destroy = true` on backup buckets. Secrets as `sensitive = true` vars fed by `TF_VAR_*`, embedded b64/gz+b64 into cloud-init.
 - Headers: edit `site/_headers`, not code. Global `DENY` framing + `SAMEORIGIN` for `/diagrams/*`, `no-cache` `/resume.pdf`, `immutable` `/fonts/*`, `noindex` on `*.pages.dev`. No CSP by design (comment in file).

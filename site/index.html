@@ -64,7 +64,7 @@ document.documentElement.dataset.theme =
       <div class="hero-copy">
         <h1 class="js-reveal">Sreeram <span class="grad-text">K R</span></h1>
         <div class="subtitle js-reveal">Infrastructure Engineer</div>
-        <p class="hero-now js-reveal"><span class="now-dot" aria-hidden="true"></span>Right now: two free-tier hosts, one Hermes box behind no open ports, snapshots every six hours.</p>
+        <p class="hero-now js-reveal"><span class="now-dot" aria-hidden="true"></span>Right now: two free-tier hosts, one Hermes box behind no open ports, and an independent monitor watching it.</p>
         <p class="tagline js-reveal">
           I build infrastructure that stays cheap and hard to reach. This site is the case study: a portfolio
           that moved from a hand-built VM to the edge, then back onto two free-tier hosts that cost nothing and
@@ -83,7 +83,7 @@ document.documentElement.dataset.theme =
       </div>
 
       <div class="terminal js-terminal" role="img"
-           aria-label="Terminal session: terraform apply complete, both Hermes units active, then a snapshot uploaded to Object Storage"
+           aria-label="Terminal session: terraform apply complete, both Hermes units active, a snapshot uploaded to Object Storage, and the public monitor answering"
            aria-hidden="false">
         <div class="terminal-bar">
           <span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span>
@@ -91,7 +91,7 @@ document.documentElement.dataset.theme =
         </div>
         <div class="terminal-body">
           <div class="t-line"><span class="t-prompt">$</span> <span class="t-cmd" data-type="terraform apply --auto-approve"></span><span class="t-caret" aria-hidden="true"></span></div>
-          <div class="t-line t-dim" aria-hidden="true">&#10003; Apply complete! Resources: 11 added, 0 changed.</div>
+          <div class="t-line t-dim" aria-hidden="true">&#10003; Apply complete! Resources: 5 added, 0 changed.</div>
           <div class="t-line" aria-hidden="true"><span class="t-prompt">$</span> systemctl is-active hermes-gateway hermes-dashboard</div>
           <div class="t-line t-ok" aria-hidden="true">active</div>
           <div class="t-line t-ok" aria-hidden="true">active</div>
@@ -101,25 +101,27 @@ document.documentElement.dataset.theme =
           <div class="t-line" aria-hidden="true"><span class="t-prompt">$</span> ss -ltn | grep -E ':(22|9119)'</div>
           <div class="t-line t-dim" aria-hidden="true">LISTEN 127.0.0.1:22 &#183; sshd</div>
           <div class="t-line t-dim" aria-hidden="true">LISTEN 0.0.0.0:9119 &#183; dashboard, ufw denies inbound</div>
+          <div class="t-line" aria-hidden="true"><span class="t-prompt">$</span> curl -fsS https://status.sreeramkr.com/api/entry-page</div>
+          <div class="t-line t-ok" aria-hidden="true">&#10003; monitor live &#183; Hermes + site checks, 0 open ports</div>
         </div>
       </div>
     </div>
 
     <div class="stats">
-      <a class="stat" href="/archive#phase-8"><span class="stat-num">$0</span><span class="stat-label">per month, both hosts</span></a>
+      <a class="stat" href="/archive#phase-9"><span class="stat-num">$0</span><span class="stat-label">per month, both hosts</span></a>
       <a class="stat" href="/archive#phase-8"><span class="stat-num">6h</span><span class="stat-label">snapshot cadence</span></a>
-      <a class="stat" href="/archive"><span class="stat-num">8</span><span class="stat-label">phases documented</span></a>
-      <a class="stat" href="/archive#phase-8"><span class="stat-num">0</span><span class="stat-label">open ports</span></a>
+      <a class="stat" href="/archive"><span class="stat-num">9</span><span class="stat-label">phases documented</span></a>
+      <a class="stat" href="/archive#phase-9"><span class="stat-num">0</span><span class="stat-label">open ports</span></a>
     </div>
   </header>
 
   <figure class="diagram-container diagram-container--home">
-    <iframe class="diagram-frame" src="/diagrams/phase8-fleet.html?embed=1" style="aspect-ratio: 1280 / 700" title="Current fleet: Hermes host and Vaultwarden host" loading="lazy"></iframe>
-    <figcaption>The current fleet. One Hermes host that restores itself from a six-hourly snapshot, and the GCP box running Vaultwarden. Each is reachable only through its own outbound tunnel.</figcaption>
+    <iframe class="diagram-frame" src="/diagrams/phase9-fleet.html?embed=1" style="aspect-ratio: 1280 / 700" title="Current fleet: Hermes host and Uptime Kuma monitor host" loading="lazy"></iframe>
+    <figcaption>The current fleet. One Hermes host that restores itself from a six-hourly snapshot, and an independent Uptime Kuma monitor on the second free-tier box. Both are reachable only through outbound tunnels; the monitor's status page is the one public surface.</figcaption>
   </figure>
 
   <h2 class="section-title">The Story</h2>
-  <p class="section-sub">Eight phases, from a hand-deployed VM to two free-tier hosts with no open ports. Every phase has its own diagram, and the reversals are in there too.</p>
+  <p class="section-sub">Nine phases, from a hand-deployed VM to two free-tier hosts with no open ports. Every phase has its own diagram, and the reversals are in there too.</p>
 
   <ol class="timeline">
     <li class="js-reveal">
@@ -147,9 +149,9 @@ document.documentElement.dataset.theme =
       <span class="tl-status historical">Historical</span>
       <div class="tl-gist">Two idle VMs got jobs: a Telegram assistant, then an Oracle dev box.</div>
     </li>
-    <li class="js-reveal status-live">
+    <li class="js-reveal">
       <span class="tl-num">06</span><span class="tl-title">Vaultwarden host</span>
-      <span class="tl-status live">Live</span>
+      <span class="tl-status historical">Historical</span>
       <div class="tl-gist">The GCP box became a password vault. Loopback only, with nightly off-site backups.</div>
     </li>
     <li class="js-reveal">
@@ -157,10 +159,15 @@ document.documentElement.dataset.theme =
       <span class="tl-status historical">Historical</span>
       <div class="tl-gist">A dev box with three ways in: a browser terminal, a harness, and Hermes in Docker.</div>
     </li>
-    <li class="js-reveal status-live">
+    <li class="js-reveal">
       <span class="tl-num">08</span><span class="tl-title">Consolidation</span>
-      <span class="tl-status live">Live</span>
+      <span class="tl-status historical">Historical</span>
       <div class="tl-gist">All three became one. Native Hermes, a snapshot every six hours, and a rebuild that restores itself.</div>
+    </li>
+    <li class="js-reveal status-live">
+      <span class="tl-num">09</span><span class="tl-title">Vault retired, monitor live</span>
+      <span class="tl-status live">Live</span>
+      <div class="tl-gist">The password vault was no longer needed. The GCP box was rebuilt as an independent Uptime Kuma monitor and public status page.</div>
     </li>
   </ol>
 
@@ -176,6 +183,7 @@ document.documentElement.dataset.theme =
   <div class="footer-links">
     <a href="https://linkedin.com/in/sreeram-k-r" target="_blank" rel="noopener">LinkedIn</a>
     <a href="https://github.com/roguehunter7" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://status.sreeramkr.com" target="_blank" rel="noopener">Status</a>
     <a href="#" class="email-link"></a>
     <a href="/resume.pdf" target="_blank">Resume (PDF)</a>
     <a href="/resume.html" target="_blank">Resume (HTML)</a>

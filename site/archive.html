@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Archive | Sreeram K R</title>
-<meta name="description" content="Phase-by-phase archive of a cloud infrastructure case study with no open ports: from a bare VM to Cloudflare Pages and a self-hosted password vault.">
+<meta name="description" content="Phase-by-phase archive of a cloud infrastructure case study with no open ports: from a bare VM to Cloudflare Pages, a native Hermes host and an independent Uptime Kuma monitor.">
 <meta property="og:title" content="Infrastructure Archive | Sreeram K R">
-<meta property="og:description" content="Eight phases, each with its own architecture diagram and the reason behind it.">
+<meta property="og:description" content="Nine phases, each with its own architecture diagram and the reason behind it.">
 <meta property="og:image" content="https://sreeramkr.com/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -43,13 +43,13 @@ document.documentElement.dataset.theme =
   <header class="hero hero--compact">
     <h1>Infrastructure <span class="grad-text">Archive</span></h1>
     <p class="tagline measure">
-      Eight phases, written as they happened. Each entry has the diagram from that point in time, the
+      Nine phases, written as they happened. Each entry has the diagram from that point in time, the
       <strong>problem</strong> that forced the change, and <strong>how</strong> it was built. Where a decision cost
       me something later, that is in there too. Every claim traces back to a commit in this repository.
     </p>
     <p class="archive-meta measure">
-      The README once counted nine phases. I folded them into eight, grouped by the architectural shift rather than
-      by the date. The commit history still has the finer sequence.
+      The README once counted nine phases, then I folded them into eight. Phase 9 is a real phase, so the count is
+      back to nine. The commit history still has the finer sequence.
     </p>
   </header>
 
@@ -63,6 +63,7 @@ document.documentElement.dataset.theme =
       <a href="#phase-6"><span class="pr-num">06</span>Vaultwarden host</a>
       <a href="#phase-7"><span class="pr-num">07</span>Oracle dev box</a>
       <a href="#phase-8"><span class="pr-num">08</span>Consolidation</a>
+      <a href="#phase-9"><span class="pr-num">09</span>Vault retired, monitor</a>
     </aside>
 
     <div class="archive-content">
@@ -319,9 +320,9 @@ document.documentElement.dataset.theme =
 
       <!-- Phase 8 -->
       <article class="archive-entry js-reveal" id="phase-8" data-phase="08">
-        <h3>Phase 8: Consolidation, one workload and a rebuild that works (current)</h3>
+        <h3>Phase 8: Consolidation, one workload and a rebuild that works</h3>
         <p class="archive-tagline">One workload, one way in, and a rebuild I can trust on a bad day.</p>
-        <p class="archive-meta">September 2026 to now</p>
+        <p class="archive-meta">September 2026</p>
         <div class="archive-block">
           <h4>Why</h4>
           <p>
@@ -358,7 +359,52 @@ document.documentElement.dataset.theme =
         </div>
         <figure class="diagram-container">
           <iframe class="diagram-frame" src="/diagrams/phase8-fleet.html?embed=1" style="aspect-ratio: 1280 / 700" title="Phase 8 architecture diagram: the consolidated two-box fleet" loading="lazy"></iframe>
-          <figcaption>The current fleet: one Hermes host with a snapshot-backed rebuild, and the GCP Vaultwarden host, each reached only through its own outbound tunnel.</figcaption>
+          <figcaption>The fleet at the end of Phase 8: one Hermes host with a snapshot-backed rebuild, and the GCP Vaultwarden host, each reached only through its own outbound tunnel.</figcaption>
+        </figure>
+      </article>
+
+      <!-- Phase 9 -->
+      <article class="archive-entry js-reveal" id="phase-9" data-phase="09">
+        <h3>Phase 9: Retire the vault, keep the watch</h3>
+        <p class="archive-tagline">The password vault was no longer needed. The free box became the watchtower instead.</p>
+        <p class="archive-meta">December 2026</p>
+        <div class="archive-block">
+          <h4>Why</h4>
+          <p>
+            Vaultwarden was the workload I was least willing to compromise on, which is also why it stopped making
+            sense to run it myself. A managed password manager covers that job better than one small box I patch and
+            back up on my own. That freed the GCP <code>e2-micro</code>. Shutting it down was the tidy option, but
+            there was a better use: a monitor should not live on the host it watches. The second cloud could be the
+            watchtower.
+          </p>
+        </div>
+        <div class="archive-block">
+          <h4>How</h4>
+          <p>
+            I deleted the vault stack: Vaultwarden, its backup bucket, its service account and the
+            <code>vault.sreeramkr.com</code> route. Then I rebuilt the GCP side from an empty Terraform state:
+            VPC, IAP-only SSH, a service account with no IAM roles, and a Debian 13 <code>e2-micro</code>.
+            <strong>Uptime Kuma</strong> and <code>cloudflared</code> run as one Compose stack. Terraform renders the
+            compose file, the maintenance script and the tunnel token into the VM's startup script, so one
+            <code>terraform apply</code> builds the whole host and the workflow only waits for the public endpoint to
+            answer. There is no CI shell on the box.
+          </p>
+          <p>
+            The tunnel now serves <code>status.sreeramkr.com</code>: a public status page, with the admin UI at
+            <code>/dashboard</code> behind Uptime Kuma's own login. A cron on the 1st and 15th upgrades OS packages
+            and both container images, then reboots. No port is open; IAP SSH stays as the admin backdoor.
+          </p>
+          <ul>
+            <li><strong>Ingress:</strong> an outbound tunnel only. <code>status.sreeramkr.com</code> is public; <code>/dashboard</code> requires login.</li>
+            <li><strong>Host:</strong> Debian 13 <code>e2-micro</code>, no-role service account, no open ports.</li>
+            <li><strong>Workloads:</strong> Uptime Kuma (slim) and cloudflared as one Compose stack, built by Terraform.</li>
+            <li><strong>Updates:</strong> bi-weekly cron updates packages and images, then reboots.</li>
+            <li><strong>Fleet:</strong> the Oracle Hermes host plus the GCP monitor. The vault is gone.</li>
+          </ul>
+        </div>
+        <figure class="diagram-container">
+          <iframe class="diagram-frame" src="/diagrams/phase9-fleet.html?embed=1" style="aspect-ratio: 1280 / 700" title="Phase 9 architecture diagram: Hermes host and Uptime Kuma monitor" loading="lazy"></iframe>
+          <figcaption>The fleet now: one Hermes host with a snapshot-backed rebuild, and one independent Uptime Kuma monitor probing the site and the assistant.</figcaption>
         </figure>
       </article>
 
@@ -375,6 +421,7 @@ document.documentElement.dataset.theme =
   <div class="footer-links">
     <a href="https://linkedin.com/in/sreeram-k-r" target="_blank" rel="noopener">LinkedIn</a>
     <a href="https://github.com/roguehunter7" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://status.sreeramkr.com" target="_blank" rel="noopener">Status</a>
     <a href="#" class="email-link"></a>
     <a href="/resume.pdf" target="_blank">Resume (PDF)</a>
     <a href="/resume.html" target="_blank">Resume (HTML)</a>
