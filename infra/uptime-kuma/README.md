@@ -90,7 +90,8 @@ The cron at `/etc/cron.d/uptime-kuma` runs on the 1st and 15th at 03:00 IST:
 `/var/log/uptime-kuma-maintenance.log`.
 
 Image tags float on purpose so the bi-weekly pull finds updates:
-`louislam/uptime-kuma:2` (major pinned; v3 needs a deliberate bump) and
+`louislam/uptime-kuma:2-slim` (major pinned; v3 needs a deliberate bump; slim
+omits Chromium, fonts and embedded MariaDB, ~186 MB vs ~619 MB) and
 `cloudflare/cloudflared:latest`.
 
 Base image: `debian-cloud/debian-13`, the Debian 13 family, which tracks the
@@ -104,4 +105,5 @@ latest trixie point release.
   beyond the stack itself.
 * The VM identity has no IAM roles; the host needs no Google Cloud API access.
 * Uptime Kuma 2.x default image runs as root; the data volume is root-owned.
-* e2-micro has 1 GB RAM. Avoid real-browser monitors (the Chromium ones).
+* e2-micro has 1 GB RAM. The slim image has no Chromium, so real-browser
+  monitors and screenshots are unavailable by design.

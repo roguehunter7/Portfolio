@@ -1,8 +1,9 @@
 services:
   uptime-kuma:
-    # Floating major tag: the bi-weekly cron pulls the newest 2.x. Bump to 3
-    # deliberately only after checking the migration notes.
-    image: louislam/uptime-kuma:2
+    # Slim: no Chromium, fonts or embedded MariaDB (~186 MB vs ~619 MB). We use
+    # SQLite and HTTP/push monitors, so nothing is lost. Floating major tag: the
+    # bi-weekly cron pulls the newest 2.x. Bump to 3 only after checking notes.
+    image: louislam/uptime-kuma:2-slim
     container_name: uptime-kuma
     restart: unless-stopped
     ports:
