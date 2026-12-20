@@ -2,9 +2,9 @@
   "$comment": "Master resume data, single source of truth. Long-form context + achievements; an LLM (resume.json + JD -> resume.pdf) selects, rewrites and condenses to a 1-page ATS-safe PDF. Add/expand freely; nothing here is 'final resume text'.",
   "meta": {
     "name": "Sreeram K R",
-    "title": "Network Engineer - L2/L3 Operations & Network Automation",
+    "title": "System Engineer - L2/L3 Operations & Network Automation",
     "updated": "2026-12-20",
-    "availability": "Available for new opportunities",
+    "availability": "Employed: System Engineer at TCS (client: Honeywell), Bangalore, since October 2026",
     "contact": {
       "phone": "+91-7293280942",
       "email": "contact.sreeramkr@gmail.com",
@@ -12,7 +12,7 @@
       "github": "https://github.com/roguehunter7",
       "linkedin": "https://linkedin.com/in/sreeram-k-r"
     },
-    "location": "India (Pune / Bangalore; remote-friendly)",
+    "location": "Bangalore, India (remote-friendly)",
     "target_roles": [
       "Network Engineer (L1/L2 Operations)",
       "Network Automation Engineer",
@@ -21,7 +21,7 @@
   },
 
   "summary": {
-    "text": "Network and infrastructure engineer with hands-on L2/L3 operations across a 1,000+ system, 70-subnet enterprise estate: L3-to-L2 migrations, VLAN trunking, Active Directory DNS, and firewall drop-log RCA in Splunk. Automates network operations in Python (Netmiko, NetworkX, SQLite): built and led a 4-site physical switch survey covering 2,000+ network devices, parsed multi-vendor CLI output (Cisco, HP, D-Link, Huawei, Aruba) into a validated schema, and cut the manual baseline from 4 months to under 2. Held 24/7 solo L1/L2 operations for 3 consecutive months with 100% first-contact resolution and zero escalations. Runs a $0/month zero-ingress personal cloud across GCP and Oracle Cloud with an independent Uptime Kuma monitor.",
+    "text": "Systems engineer with hands-on L2/L3 operations across a 1,000+ system, 70-subnet enterprise estate: L3-to-L2 migrations, VLAN trunking, Active Directory DNS, and firewall drop-log RCA in Splunk. Automates network operations in Python (Netmiko, NetworkX, SQLite): built and led a 4-site physical switch survey covering 2,000+ network devices, parsed multi-vendor CLI output (Cisco, HP, D-Link, Huawei, Aruba) into a validated schema, and cut the manual baseline from 4 months to under 2. Held 24/7 solo L1/L2 operations for 3 consecutive months with 100% first-contact resolution and zero escalations. Currently a System Engineer at TCS (client: Honeywell) in Bangalore, focused on lab support and operations. Runs a $0/month zero-ingress personal cloud across GCP and Oracle Cloud with an independent Uptime Kuma monitor.",
     "keywords": [
       "L2/L3", "routing and switching", "VLAN trunking", "subnetting", "IP address management",
       "CDP/LLDP", "multi-vendor CLI", "Cisco IOS", "network automation", "Python", "Netmiko", "NetworkX",
@@ -87,6 +87,17 @@
   ],
 
   "experience": [
+    {
+      "role": "System Engineer",
+      "company": "TCS",
+      "client": "Honeywell",
+      "type": "full-time",
+      "start": "2026-10",
+      "end": null,
+      "location": "Bangalore, India",
+      "context": "Client: Honeywell. Lab support and operations. Further details to be added.",
+      "achievements": []
+    },
     {
       "role": "Infrastructure Engineer",
       "company": "Iron Systems",
