@@ -1,0 +1,24 @@
+services:
+  uptime-kuma:
+    # Pinned: bump this tag in a commit, not on the box. The monthly cron pulls
+    # whatever tag is here.
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      # SQLite history and monitor config. Lives on the boot disk; there is no
+      # off-host backup. Losing the VM means recreating monitors by hand.
+      - ./data:/app/data
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel run
+    # TUNNEL_TOKEN comes from .env, written by the monitor-setup workflow from
+    # the CLOUDFLARE_TUNNEL_TOKEN_MONITOR secret. The tunnel is remote-managed:
+    # the status.sreeramkr.com route lives in the Cloudflare dashboard.
+    env_file:
+      - .env

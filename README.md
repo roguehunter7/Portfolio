@@ -1,7 +1,7 @@
 # Sreeram K R | Portfolio
 
 A live case study in free-tier cloud infrastructure. A static portfolio on Cloudflare Pages, a Hermes
-assistant and a self-hosted password vault on two free-tier boxes, no open ports anywhere, and
+assistant and an independent Uptime Kuma monitor on two free-tier boxes, no open ports anywhere, and
 **$0/month**.
 
 ## Quick links
@@ -10,17 +10,22 @@ assistant and a self-hosted password vault on two free-tier boxes, no open ports
 - The full story, every phase with architecture diagrams: https://sreeramkr.com/archive
 - Resume (HTML): https://sreeramkr.com/resume.html
 - Resume (PDF): https://sreeramkr.com/resume.pdf
+- Status: https://status.sreeramkr.com (Cloudflare Access)
 
 ## What this repo is
 
 The site started on one hand-built VM and moved through eight phases: a GitOps polling loop that redeployed
 on every commit, a serverless rebuild that cost more than it was worth, a retreat to a single VM with no open
-ports, a move to the edge, and finally two free-tier boxes running an assistant and a vault. The reversals are
+ports, a move to the edge, and finally two free-tier boxes running an assistant and a monitor. The reversals are
 part of the story, so they stayed in.
 
 The Oracle box does the work: Ubuntu 24.04, Hermes native under systemd, SSH and dashboard over the
 Cloudflare Tunnel behind Access, six-hourly snapshots to OCI Object Storage. Full runbook in
 `infra/oci/README.md`.
+
+The GCP e2-micro is the independent monitor: one Uptime Kuma container and one cloudflared container,
+both loopback, admin over the tunnel behind Access. It watches the site and the Oracle box, so a dead
+host cannot silently report itself healthy. Runbook in `infra/uptime-kuma/README.md`.
 
 The single source of truth for the story is the site's [`/archive`](https://sreeramkr.com/archive).
 Each phase there has its own architecture diagram plus the *why* and *how* behind it, all grounded in the
@@ -30,16 +35,17 @@ commit history in this repository.
 
 ```
 site/                 Static site (Cloudflare Pages): index.html, archive.html, resume.html, assets/
-infra/                Terraform for GCP (main.tf) + Oracle (oci/) + Vaultwarden compose + backup.sh/restore.sh
+infra/                Terraform for GCP (main.tf) + Oracle (oci/) + Uptime Kuma monitor stack
 infra/hermes/         Hermes Agent model config (every call runs DeepSeek v4-flash)
 infra/oci/            Ubuntu 24.04 Hermes host: Terraform, cloud-init, runbook
+infra/uptime-kuma/    Monitor host: docker-compose.yml + runbook
 scripts/              provision.sh (first boot), maintenance.sh (monthly),
                       hermes-backup.sh / hermes-restore.sh (OCI snapshots),
                       check-cloud-init.py (CI guard), render-pdf.sh
 tools/                og-source.html (source for the 1200x630 social card) and diagrams/ (Archify
                       specs; only the current phase has one, the rest were generated ad hoc)
 resume.json           Master resume data (machine-readable, long-form)
-.github/workflows/    Deploy (Pages), OCI Provision, Vaultwarden Setup (all manual dispatch)
+.github/workflows/    Deploy (Pages), OCI Provision, Monitor Setup (all manual dispatch)
 ```
 
 ## Deploying

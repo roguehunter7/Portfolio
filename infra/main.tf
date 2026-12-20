@@ -51,97 +51,76 @@ resource "google_compute_firewall" "allow_iap_ssh" {
   source_ranges = ["35.235.240.0/20"]
 }
 
-# 4. Least-privilege backup service account for the nightly Vaultwarden SQLite
-#    backup (gcloud on the VM authenticates as THIS SA — not the default project
-#    editor, and not the CI/WIF SA). Scoped to a dedicated bucket only.
-resource "google_service_account" "vaultwarden_backup" {
-  account_id   = "vaultwarden-backup"
-  display_name = "Vaultwarden backup SA"
-  description  = "Least-privilege SA for the nightly vaultwarden SQLite object upload"
-}
-
-# Dedicated bucket so the backup SA can never touch the tfstate bucket.
-# Regional (US-CENTRAL1) and tiny — stays inside the Always Free 5 GB/5k-ops allotment.
-resource "google_storage_bucket" "vaultwarden_backups" {
-  name                        = "main-project-402906-vaultwarden-backups"
-  location                    = "US-CENTRAL1"
-  force_destroy               = false
-  uniform_bucket_level_access = true
-}
-
-# storage.objectUser on the dedicated bucket (no prefix condition — object
-# listing is a bucket-level permission and would be denied by a prefix condition).
-resource "google_storage_bucket_iam_member" "backup_object_user" {
-  bucket = google_storage_bucket.vaultwarden_backups.name
-  role   = "roles/storage.objectUser"
-  member = "serviceAccount:${google_service_account.vaultwarden_backup.email}"
+# 4. VM identity with no IAM roles. The monitor calls no Google APIs, so it
+#    needs no permissions; it only exists so the box does not run as the
+#    default compute service account.
+resource "google_service_account" "monitor" {
+  account_id   = "uptime-kuma"
+  display_name = "Uptime Kuma host"
+  description  = "VM identity for the monitor host. No IAM roles: the host needs no Google Cloud API access."
 }
 
 # 5. Compute Instance (e2-micro is free tier eligible in us-central1)
-# Fresh Vaultwarden host: single Rust container (127.0.0.1:8000) + cloudflared
-# container behind the Cloudflare Tunnel. Zero ingress at the firewall; admin
-# via IAP-SSH backdoor. The instance runs as the least-privilege backup SA with
-# storage-only scope; the CI/WIF SA is used separately by the workflow.
+# Monitor host: one Uptime Kuma container (127.0.0.1:3001) plus a cloudflared
+# container, both driven by infra/uptime-kuma/docker-compose.yml and pushed over
+# IAP-SSH by .github/workflows/monitor-setup.yml. Zero ingress at the firewall.
 resource "google_compute_instance" "vm_instance" {
   name         = "portfolio-zero-trust-node"
   machine_type = "e2-micro"
   zone         = "us-central1-a"
 
   service_account {
-    email  = google_service_account.vaultwarden_backup.email
-    scopes = ["https://www.googleapis.com/auth/devstorage.read_write"]
+    email  = google_service_account.monitor.email
+    scopes = ["https://www.googleapis.com/auth/cloud-platform"]
   }
 
-  # VM Startup Script: host baseline only (Docker + Compose plugin). The
-  # vaultwarden/cloudflared containers and their .env are written later by the
-  # vaultwarden-setup workflow over IAP-SSH. Corrective maintenance (OS upgrade
-  # + reboot + container auto-pull) runs from a cron on the 5th of each month.
-  metadata_startup_script = replace(<<-EOF
-    #!/bin/bash
-    set -euo pipefail
+  # Startup script lives in the plain "startup-script" metadata key, not the
+  # metadata_startup_script attribute: the attribute forces VM replacement on
+  # every edit, and the monitor's SQLite history lives on the boot disk. The
+  # workflow resets the VM after each apply so the script reruns.
+  metadata = {
+    startup-script = replace(<<-EOF
+      #!/bin/bash
+      set -euo pipefail
 
-    export DEBIAN_FRONTEND=noninteractive
+      export DEBIAN_FRONTEND=noninteractive
 
-    # 1. Host baseline: Docker Engine + Docker Compose v2 plugin (official repo).
-    #    Vaultwarden and cloudflared run as containers; the host only needs a
-    #    stable container runtime. Compose gives us `docker compose` for the cron.
-    apt-get update -y
-    apt-get install -y ca-certificates curl gnupg git apt-transport-https python3   # python3 = restore.sh validation dep
-    # Official Docker repository (gives docker-ce + docker-compose-plugin reliably).
-    install -m 0755 -d /etc/apt/keyrings
-    curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
-    chmod a+r /etc/apt/keyrings/docker.gpg
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
-      > /etc/apt/sources.list.d/docker.list
-    apt-get update -y
-    apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+      # 1. Host baseline: Docker Engine + Compose v2 plugin (official repo),
+      #    plus cron for the monthly maintenance entry below.
+      apt-get update -y
+      apt-get install -y ca-certificates curl gnupg cron
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
+      chmod a+r /etc/apt/keyrings/docker.gpg
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+        > /etc/apt/sources.list.d/docker.list
+      apt-get update -y
+      apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
-    # 2. Bring up Docker at boot.
-    systemctl enable --now docker
+      # 2. Bring up Docker and cron at boot.
+      systemctl enable --now docker
+      systemctl enable --now cron
 
-    # 3. Compose project dir + backup script home for the vaultwarden/cloudflared
-    #    stack. The compose file, .env, and backup.sh are written later by the
-    #    vaultwarden-setup workflow over IAP-SSH. Backup/restore run as the
-    #    instance's backup service account via the preinstalled gcloud.
-    mkdir -p /opt/vaultwarden
+      # 3. Compose project dir. The compose file and .env are written later by
+      #    the monitor-setup workflow over IAP-SSH.
+      mkdir -p /opt/uptime-kuma
 
-    # 5. Maintenance cron:
-    #    - Daily 03:00: run backup.sh — SQLite -> GCS via the metadata SA token,
-    #      prune to the newest 10. Guarded on backup.sh existing so a pre-deploy
-    #      morning cron is a clean no-op.
-    #    - 5th of month 03:05: refresh container images, upgrade host OS, reboot.
-    #    Written via printf (not a heredoc) so the crontab lines start at column 0.
-    printf '%s\n' \
-      'SHELL=/bin/bash' \
-      'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' \
-      '0 3 * * * root test -f /opt/vaultwarden/backup.sh && bash /opt/vaultwarden/backup.sh' \
-      '5 3 5 * * root cd /opt/vaultwarden 2>/dev/null && [ -f docker-compose.yml ] && docker compose pull --quiet && docker compose up -d ; DEBIAN_FRONTEND=noninteractive apt-get update -y && apt-get upgrade -y && shutdown -r now' \
-      > /etc/cron.d/vaultwarden
-    chmod 0644 /etc/cron.d/vaultwarden
+      # 4. Monthly pass: refresh the pinned images, upgrade the OS, reboot.
+      #    Guarded on the compose file so a pre-deploy cron is a clean no-op.
+      #    Written via printf so the crontab lines start at column 0.
+      printf '%s\n' \
+        'SHELL=/bin/bash' \
+        'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' \
+        '5 3 5 * * root cd /opt/uptime-kuma 2>/dev/null && [ -f docker-compose.yml ] && docker compose pull --quiet && docker compose up -d --remove-orphans ; DEBIAN_FRONTEND=noninteractive apt-get update -y && apt-get upgrade -y && shutdown -r now' \
+        > /etc/cron.d/uptime-kuma
+      chmod 0644 /etc/cron.d/uptime-kuma
 
-    touch /var/log/startup_script_complete
-  EOF
-  , "\r", "")
+      # Marker in tmpfs: cleared on every boot, so the workflow can wait for the
+      # current boot's run instead of a stale file on disk.
+      touch /run/startup_script_complete
+    EOF
+    , "\r", "")
+  }
 
   boot_disk {
     initialize_params {

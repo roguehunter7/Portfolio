@@ -1,0 +1,149 @@
+name: Monitor Setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      rebuild_vm:
+        description: 'Fully destroy and rebuild the VM from scratch (nuke + recreate)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: 'read'
+  id-token: 'write'
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud (OIDC/WIF)
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Preflight - old Vaultwarden backups must be gone
+        # Terraform removes the old backup bucket on this apply, and refuses
+        # while it holds objects. Fail early with the exact command instead of
+        # dying halfway through a plan.
+        run: |
+          if gcloud storage ls gs://main-project-402906-vaultwarden-backups 2>/dev/null | head -n 1 | grep -q .; then
+            echo "The old Vaultwarden backup bucket still holds objects." >&2
+            echo "Empty it once, then rerun this workflow:" >&2
+            echo "  gcloud storage rm -r gs://main-project-402906-vaultwarden-backups" >&2
+            exit 1
+          fi
+
+      - name: Terraform Init
+        working-directory: infra
+        run: terraform init -input=false
+
+      - name: Record current instance creation time
+        id: instance
+        # Used to tell "metadata changed on the live VM" (needs a reset to rerun
+        # the startup script) from "apply replaced the VM" (the script already
+        # ran on boot, so a reset would only interrupt apt).
+        run: |
+          created="$(gcloud compute instances describe portfolio-zero-trust-node \
+            --zone="us-central1-a" --format='value(creationTimestamp)' 2>/dev/null || true)"
+          echo "created=${created}" >> "$GITHUB_OUTPUT"
+
+      - name: Destroy VM (rebuild path)
+        if: ${{ inputs.rebuild_vm }}
+        working-directory: infra
+        # Target only the VM; tfstate and the network stay put.
+        # Managed resources (service account, old bucket) are still removed by the full apply.
+        run: terraform destroy -auto-approve -target=google_compute_instance.vm_instance
+
+      - name: Terraform Apply
+        working-directory: infra
+        run: terraform apply -auto-approve
+
+      - name: Reset VM so the startup script reruns
+        # The startup script is normal metadata, so an apply alone does not run a
+        # changed script. Reset only when the VM survived the apply: a reset during
+        # a fresh instance's first apt run would interrupt it. The marker lives in
+        # /run (tmpfs), so a reset guarantees the wait below sees the new boot.
+        run: |
+          after="$(gcloud compute instances describe portfolio-zero-trust-node \
+            --zone="us-central1-a" --format='value(creationTimestamp)')"
+          if [ "$after" = "${{ steps.instance.outputs.created }}" ]; then
+            gcloud compute instances reset portfolio-zero-trust-node --zone="us-central1-a" --quiet
+          else
+            echo "instance was created or replaced by this apply; startup script already ran on boot"
+          fi
+
+      - name: Wait for VM boot + startup script
+        run: |
+          for i in $(seq 1 60); do
+            gcloud compute ssh portfolio-zero-trust-node --zone="us-central1-a" --quiet --tunnel-through-iap --ssh-key-expire-after=1h --command="true" >/dev/null 2>&1 && break
+            [ "$i" = 60 ] && { echo "VM SSH never came up" >&2; exit 1; }
+            sleep 15
+          done
+          ok=0
+          for i in 1 2 3; do
+            gcloud compute ssh portfolio-zero-trust-node --zone="us-central1-a" --quiet --tunnel-through-iap \
+              --ssh-key-expire-after=1h \
+              --command="timeout 900 bash -c 'until [ -f /run/startup_script_complete ]; do sleep 10; done' || \
+              { echo 'startup script did not complete (see /var/log/startup.log)'; exit 1; }; \
+              docker --version; docker compose version" && { ok=1; break; }
+            echo "startup wait attempt $i failed"; sleep 15
+          done
+          [ "$ok" = 1 ] || { echo "startup script check failed" >&2; exit 1; }
+
+      - name: Push compose + tunnel token, start stack
+        env:
+          CLOUDFLARE_TUNNEL_TOKEN_MONITOR: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN_MONITOR }}
+        run: |
+          set -euo pipefail
+          printf 'TUNNEL_TOKEN=%s\n' "$CLOUDFLARE_TUNNEL_TOKEN_MONITOR" > /tmp/kuma.env
+          chmod 600 /tmp/kuma.env
+
+          scp_ok=0
+          for i in 1 2 3 4 5; do
+            gcloud compute scp \
+              infra/uptime-kuma/docker-compose.yml /tmp/kuma.env \
+              portfolio-zero-trust-node:/tmp/ \
+              --zone="us-central1-a" --quiet --tunnel-through-iap --ssh-key-expire-after=1h && { scp_ok=1; break; }
+            echo "scp attempt $i failed"; sleep 15
+          done
+          [ "$scp_ok" = 1 ] || { echo "could not copy files to the VM" >&2; exit 1; }
+
+          ssh_ok=0
+          for i in 1 2 3 4 5; do
+            gcloud compute ssh portfolio-zero-trust-node --zone="us-central1-a" --quiet --tunnel-through-iap \
+              --ssh-key-expire-after=1h \
+              --command="sudo install -d -m 0755 -o root -g root /opt/uptime-kuma && \
+                sudo install -m 0644 -o root -g root /tmp/docker-compose.yml /opt/uptime-kuma/docker-compose.yml && \
+                sudo install -m 0600 -o root -g root /tmp/kuma.env /opt/uptime-kuma/.env && \
+                rm -f /tmp/kuma.env /tmp/docker-compose.yml && \
+                cd /opt/uptime-kuma && sudo docker compose up -d --remove-orphans" && { ssh_ok=1; break; }
+            echo "ssh attempt $i failed"; sleep 15
+          done
+          [ "$ssh_ok" = 1 ] || { echo "deploy over SSH failed" >&2; exit 1; }
+
+      - name: Verify stack
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            gcloud compute ssh portfolio-zero-trust-node --zone="us-central1-a" --quiet --tunnel-through-iap \
+              --ssh-key-expire-after=1h \
+              --command="cd /opt/uptime-kuma && \
+                echo '--- compose ---' && sudo docker compose ps && \
+                echo '--- app ---' && curl -fsS http://localhost:3001/api/entry-page && echo && \
+                echo '--- env keys (values hidden) ---' && sudo grep -cE '^TUNNEL_TOKEN=' /opt/uptime-kuma/.env && \
+                echo '--- tunnel ---' && (sudo docker logs cloudflared --tail 30 2>&1 | grep -iE 'registered|error' | tail -5 || true)" && { ok=1; break; }
+            echo "verify attempt $i failed"; sleep 15
+          done
+          [ "$ok" = 1 ] || { echo "verify failed" >&2; exit 1; }
