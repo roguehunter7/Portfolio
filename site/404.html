@@ -29,14 +29,14 @@ try {
   :root, [data-theme="dark"] {
     --bg: #060913; --bg-alt: #0f172a; --text: #e6edf7; --text-dim: #9aa8bf;
     --acc-1: #38bdf8; --acc-2: #a78bfa; --border: #22304a;
-    --grad: linear-gradient(110deg, #38bdf8 0%, #818cf8 45%, #c084fc 72%, #f0abfc 100%);
-    --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #c026d3 100%);
+    --grad: linear-gradient(110deg, #38bdf8 0%, #a78bfa 100%);
+    --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
   }
   [data-theme="light"] {
     --bg: #f7f9ff; --bg-alt: #ffffff; --text: #1e293b; --text-dim: #5b6b82;
     --acc-1: #2563eb; --acc-2: #7c3aed; --border: #dbe4f3;
-    --grad: linear-gradient(110deg, #2563eb 0%, #6d28d9 48%, #db2777 100%);
-    --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #db2777 100%);
+    --grad: linear-gradient(110deg, #2563eb 0%, #7c3aed 100%);
+    --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
   }
   * { box-sizing: border-box; }
   body {
@@ -44,8 +44,7 @@ try {
     background: var(--bg);
     background-image:
       radial-gradient(55% 45% at 12% -8%, rgba(56, 189, 248, 0.16), transparent 60%),
-      radial-gradient(50% 45% at 88% 0%, rgba(167, 139, 250, 0.18), transparent 62%),
-      radial-gradient(45% 40% at 65% 75%, rgba(244, 114, 182, 0.08), transparent 65%);
+      radial-gradient(50% 45% at 88% 0%, rgba(167, 139, 250, 0.18), transparent 62%);
     color: var(--text);
     line-height: 1.7;
     margin: 0;

@@ -65,10 +65,9 @@
   /* Signature accent pair (identity) */
   --acc-1: #38bdf8;
   --acc-2: #a78bfa;
-  --acc-3: #f472b6;
-  --grad: linear-gradient(110deg, #38bdf8 0%, #818cf8 42%, #c084fc 72%, #f0abfc 100%);
-  --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 52%, #c026d3 100%);
-  --grad-soft: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(167, 139, 250, 0.12) 55%, rgba(244, 114, 182, 0.10));
+  --grad: linear-gradient(110deg, #38bdf8 0%, #a78bfa 100%);
+  --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  --grad-soft: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(139, 92, 246, 0.12));
   --grain-opacity: 0.025;
 }
 
@@ -89,10 +88,9 @@
   --shadow: rgba(15, 23, 42, 0.12);
   --acc-1: #2563eb;
   --acc-2: #7c3aed;
-  --acc-3: #db2777;
-  --grad: linear-gradient(110deg, #2563eb 0%, #6d28d9 45%, #db2777 100%);
-  --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #db2777 100%);
-  --grad-soft: linear-gradient(135deg, rgba(37, 99, 235, 0.09), rgba(124, 58, 237, 0.07) 55%, rgba(219, 39, 119, 0.06));
+  --grad: linear-gradient(110deg, #2563eb 0%, #7c3aed 100%);
+  --grad-btn: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  --grad-soft: linear-gradient(135deg, rgba(37, 99, 235, 0.09), rgba(124, 58, 237, 0.07));
   --grain-opacity: 0.035;
 }
 
@@ -102,12 +100,9 @@ body {
   font-family: var(--font-sans);
   background-color: var(--bg);
   background-image:
-    radial-gradient(52% 42% at 8% -8%, color-mix(in srgb, var(--acc-1) 22%, transparent), transparent 64%),
-    radial-gradient(48% 40% at 94% 0%, color-mix(in srgb, var(--acc-2) 24%, transparent), transparent 64%),
-    radial-gradient(42% 34% at 70% 58%, color-mix(in srgb, var(--acc-3) 10%, transparent), transparent 70%),
-    linear-gradient(color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px);
-  background-size: auto, auto, auto, 64px 64px, 64px 64px;
+    radial-gradient(55% 45% at 10% -10%, color-mix(in srgb, var(--acc-1) 15%, transparent), transparent 65%),
+    radial-gradient(50% 42% at 92% 0%, color-mix(in srgb, var(--acc-2) 17%, transparent), transparent 65%);
+  background-size: auto;
   background-attachment: fixed;
   color: var(--text);
   line-height: 1.7;
@@ -220,7 +215,7 @@ h1, h2, h3, h4 {
   top: -160px; right: -140px;
   width: 560px; height: 560px;
   background: radial-gradient(circle, var(--acc-1) 0%, transparent 70%);
-  opacity: 0.18;
+  opacity: 0.12;
   filter: blur(10px);
   pointer-events: none;
 }
@@ -230,7 +225,7 @@ h1, h2, h3, h4 {
   bottom: -180px; left: -160px;
   width: 520px; height: 520px;
   background: radial-gradient(circle, var(--acc-2) 0%, transparent 70%);
-  opacity: 0.15;
+  opacity: 0.10;
   filter: blur(10px);
   pointer-events: none;
 }
@@ -470,7 +465,7 @@ h1, h2, h3, h4 {
 }
 .section-title::after {
   content: ""; flex: 1; height: 1px;
-  background: linear-gradient(to right, var(--acc-1), var(--acc-2), color-mix(in srgb, var(--acc-3) 30%, transparent));
+  background: linear-gradient(to right, var(--acc-1), var(--acc-2), transparent);
   opacity: 0.75;
 }
 .section-sub { color: var(--text-dim); font-size: clamp(0.9rem, 1.5vw, 0.97rem); margin: 0 0 var(--space-heading); line-height: 1.7; }
