@@ -13,7 +13,7 @@ Four independent slices, no shared runtime:
 1. Presentation: `site/*.html` + `site/assets/style.css` + `site/assets/site.js` (vanilla ES5 IIFE). No templating, no fetch/XHR, no client data flow. Diagrams are self-contained Archify docs in `site/diagrams/` embedded as `?embed=1` iframes; `site.js` pushes theme into frames via `documentElement` + `localStorage`.
 2. Site delivery: `scripts/render-pdf.sh` renders `site/resume.html` -> `site/resume.pdf` (headless Chrome, gitignored) then `wrangler pages deploy site` in `.github/workflows/deploy.yml`.
 3. OCI host: `infra/oci/main.tf` `templatefile()` vars -> `infra/oci/cloud-init.yaml.tftpl` (`write_files` b64/gz+b64 + `runcmd: [bash /usr/local/sbin/provision.sh]`) -> `scripts/provision.sh` first-boot. Must stay under 32,000-byte OCI `user_data` cap (~20 KB now).
-4. GCP host: `infra/main.tf` (VPC, IAP-only SSH, e2-micro) with the startup script in the plain `startup-script` metadata key installing Docker; `infra/uptime-kuma/docker-compose.yml` (Uptime Kuma 127.0.0.1:3001 + cloudflared) pushed over IAP-SSH by `.github/workflows/monitor-setup.yml`.
+4. GCP host: `infra/main.tf` (VPC, IAP-only SSH, e2-micro on Debian 13) renders `infra/startup-script.sh.tftpl` into the VM's `startup-script` metadata with the compose file, bi-weekly maintenance script and tunnel token (`TF_VAR_cloudflare_tunnel_token` <- GitHub secret); `infra/uptime-kuma/docker-compose.yml` runs Uptime Kuma (127.0.0.1:3001) + cloudflared. `.github/workflows/monitor-setup.yml` applies (optional full reset) and verifies over IAP SSH; no CI shell pushes files.
 
 Secrets never in repo: CI passes `TF_VAR_*`, writes host `.env` (0600).
 
@@ -25,7 +25,7 @@ Secrets never in repo: CI passes `TF_VAR_*`, writes host `.env` (0600).
 - `site/fonts/*.woff2`: Inter + JetBrains Mono 400/500/600, immutable cache — rename on byte change.
 - `infra/main.tf`, `infra/variables.tf` (intentionally empty, static infra): GCP monitor stack, GCS backend.
 - `infra/oci/`: `main.tf`, `variables.tf` (`TF_VAR_*` inputs), `cloud-init.yaml.tftpl`, `README.md` (only real runbook).
-- `infra/uptime-kuma/`: `docker-compose.yml`, `README.md` (monitor runbook).
+- `infra/startup-script.sh.tftpl`, `infra/uptime-kuma/`: `docker-compose.yml`, `maintenance.sh`, `README.md` (monitor runbook).
 - `infra/hermes/config.yaml`: all tasks pinned `deepseek-flash`.
 - `scripts/`: `provision.sh`, `maintenance.sh`, `hermes-backup.sh`, `hermes-restore.sh`, `render-pdf.sh`, `check-cloud-init.py`.
 - `tools/`: `og-source.html` (1200x630 card source, outside `site/` to escape CSP), `diagrams/phase8-fleet.json` (only checked-in Archify spec).
@@ -73,7 +73,7 @@ terraform -chdir=infra/oci init -backend-config=... && terraform -chdir=infra/oc
 - Data: `resume.json` (master, offline only).
 - OCI: `infra/oci/main.tf`, `infra/oci/variables.tf`, `infra/oci/cloud-init.yaml.tftpl`, `infra/oci/README.md`, `infra/oci/.terraform.lock.hcl`.
 - GCP: `infra/main.tf`, `infra/.terraform.lock.hcl`.
-- Hosts: `infra/hermes/config.yaml`, `infra/uptime-kuma/docker-compose.yml`, `infra/uptime-kuma/README.md`.
+- Hosts: `infra/hermes/config.yaml`, `infra/uptime-kuma/docker-compose.yml`, `infra/uptime-kuma/maintenance.sh`, `infra/startup-script.sh.tftpl`, `infra/uptime-kuma/README.md`.
 - Scripts: `scripts/provision.sh`, `scripts/check-cloud-init.py`, `scripts/render-pdf.sh`.
 - CI: `.github/workflows/deploy.yml`, `.github/workflows/oci-provision.yml` (QA gate), `.github/workflows/monitor-setup.yml`.
 - Meta: `README.md`, `.gitignore` (`*.tfstate*`, `*.tfvars`, `.env*`, `*.pem/*.key`, `site/resume.pdf`, `package*.json`).
@@ -105,7 +105,7 @@ terraform fmt -check -recursive infra/oci
 python3 scripts/check-cloud-init.py  # YAML parse, decode write_files (text/b64/gz+b64), bash -n embedded .sh, sudoers rules, user_data <= 32000, runcmd == provision.sh
 ```
 
-`deploy.yml` fails if rendered PDF empty (`[ -s ]`). `monitor-setup.yml` smoke-verifies via `curl http://localhost:3001/api/entry-page` + `.env` key grep + tunnel logs. Gaps AI must know: the monitor has no off-host backup of its SQLite history, so a rebuild starts with no monitors; nothing runs on push/PR (all manual); keep rendered cloud-init under cap.
+`deploy.yml` fails if rendered PDF empty (`[ -s ]`). `monitor-setup.yml` applies Terraform (with `TF_VAR_cloudflare_tunnel_token`), optionally destroys all managed GCP resources first (`reset` input), resets a surviving VM when startup metadata changed, then smoke-verifies over IAP SSH (`curl http://localhost:3001/api/entry-page`, `.env` key grep, maintenance cron, tunnel logs). Gaps AI must know: the monitor has no off-host backup of its SQLite history, so a VM replacement or reset starts with no monitors; nothing runs on push/PR (all manual); keep rendered cloud-init under cap.
 
 ---
 

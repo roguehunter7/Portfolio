@@ -1,80 +1,82 @@
 # infra/uptime-kuma: the monitor host
 
-The GCP e2-micro is the independent monitor. It runs one Uptime Kuma container
-on loopback `127.0.0.1:3001` and one `cloudflared` container; `status.sreeramkr.com`
-is the only way in, behind Cloudflare Access. No ingress rule, no public port.
+The GCP e2-micro is the independent monitor. Terraform builds the whole host;
+the VM runs Uptime Kuma `127.0.0.1:3001` and `cloudflared` as one Compose stack.
+`status.sreeramkr.com` is the only way in, behind Cloudflare Access. No ingress
+rule, no public port.
 
 Monitoring lives off the Oracle box on purpose: a monitor on the host it watches
 cannot report that host being down.
 
-## What it replaces
+## What Terraform owns
 
-The previous workload was Vaultwarden. Its stack is retired in this repo:
-`infra/vaultwarden/` and `.github/workflows/vaultwarden-setup.yml` are gone.
-The base VM, VPC, IAP-only SSH and Terraform state are reused.
+`infra/main.tf` creates the VPC, the IAP-only SSH firewall rule, a no-role
+service account and the VM (latest Debian 13 family, e2-micro, us-central1-a).
+It renders `infra/startup-script.sh.tftpl` into the VM's `startup-script`
+metadata. The rendered script carries:
+
+* `docker-compose.yml`, from `infra/uptime-kuma/docker-compose.yml`
+* `maintenance.sh`, from `infra/uptime-kuma/maintenance.sh`
+* the tunnel token, from `TF_VAR_cloudflare_tunnel_token` (GitHub secret
+  `CLOUDFLARE_TUNNEL_TOKEN_MONITOR`)
+
+On boot the script installs Docker + cron, sets the timezone to Asia/Kolkata,
+writes `/opt/uptime-kuma/.env` (0600) and `docker-compose.yml`, installs the
+bi-weekly cron, starts the stack and touches `/run/uptime-kuma-ready`.
+
+No CI shell is used to deploy files. The workflow only applies Terraform and
+verifies the result over IAP SSH.
+
+The token is therefore present in Terraform state and instance metadata, and in
+`/opt/uptime-kuma/.env` on the box. The state bucket and metadata are private to
+this project; the same trade-off the OCI host accepts.
 
 ## One-time setup
 
 Cloudflare (dashboard -> Zero Trust):
 
-1. Create a tunnel for this host (for example `portfolio-monitor`).
-2. Add a public hostname route: `status.sreeramkr.com` -> `http://uptime-kuma:3001`
-   (the compose service name, not `localhost`: cloudflared runs in its own container).
-3. Create an Access application for `status.sreeramkr.com`, policy: allow your
-   email only. Uptime Kuma's own login is the second layer.
+1. Use the existing tunnel. Its public hostname must be
+   `status.sreeramkr.com` -> `http://uptime-kuma:3001` (the compose service
+   name, not `localhost`: cloudflared runs in its own container).
+2. Access application for `status.sreeramkr.com`, policy: allow your email only.
+   Uptime Kuma's own login is the second layer.
 
 GitHub:
 
 | Name | Kind | Used for |
 |---|---|---|
-| `CLOUDFLARE_TUNNEL_TOKEN_MONITOR` | secret | the monitor tunnel token |
+| `CLOUDFLARE_TUNNEL_TOKEN_MONITOR` | secret | `TF_VAR_cloudflare_tunnel_token` |
 | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | variable | WIF auth for the workflow |
 | `OCI_*` secrets | secret | still needed by the OCI workflow, unrelated to this host |
 
-Delete the Vaultwarden-only secrets when you retire the old tunnel:
-`CLOUDFLARE_TUNNEL_TOKEN_VW`, `VAULTWARDEN_ADMIN_TOKEN`.
-
-## Retire the old Vaultwarden data (one time, manual)
-
-Terraform will delete the old backup bucket on the first monitor apply, and it
-refuses while the bucket holds objects. Empty it first. These backups contain
-the password database; delete them deliberately, once:
-
-```bash
-gcloud storage rm -r gs://main-project-402906-vaultwarden-backups
-```
-
-Also remove in Cloudflare: the `vault.sreeramkr.com` route, its tunnel, its
-Access application and service token.
-
 ## Deploy
 
-Run Actions -> Monitor Setup -> Run workflow. The job:
+Run Actions -> Monitor Setup. Two modes:
 
-1. `terraform apply` (VPC, firewall, service account, VM; removes the old
-   Vaultwarden resources that used to be in state).
-2. Resets the VM when it survived the apply, so the startup script reruns.
-3. Waits for `/run/startup_script_complete` and for Docker.
-4. Pushes `docker-compose.yml` and the tunnel `.env` over IAP-SSH, then
-   `docker compose up -d`.
-5. Verifies the app answers on `localhost:3001` and cloudflared registered.
+* **Normal:** `terraform apply`. Creates or updates the managed resources. If
+  the startup-script metadata changed on a VM that survived the apply, the job
+  resets the VM so the script reruns on the same boot disk (Kuma's SQLite data
+  survives).
+* **`reset` ticked:** `terraform destroy` first, then `terraform apply`. Every
+  Terraform-managed GCP resource is removed and rebuilt from scratch. The GCS
+  bucket holding Terraform state is the backend and is not managed here, so it
+  stays.
 
-`rebuild_vm` destroys and recreates the VM. The monitor's SQLite history is on
-the boot disk and there is no off-host backup: a rebuild starts with no monitors.
-Recreate them afterwards.
+Then the job waits for `/run/uptime-kuma-ready` and verifies: both containers up,
+`localhost:3001/api/entry-page` answers, `.env` has the token key, the cron
+entry exists, and cloudflared registered.
 
 ## First run
 
 Open `https://status.sreeramkr.com` (through Access) and create the admin account.
-Then add the monitors worth having:
+Then add monitors:
 
 * `https://sreeramkr.com` - HTTP(s), 60s.
 * `https://hermes.sreeramkr.com` - HTTP(s). It sits behind Access; create an
   Access service token for the monitor and send `CF-Access-Client-Id` and
   `CF-Access-Client-Secret` headers.
 * A Push monitor for the Hermes snapshot, interval slightly over 6h (for
-  example 7h). The OCI backup cron can call the push URL later; until then the
-  monitor is not wired and will alert.
+  example 7h), wired from the OCI backup script later.
 
 Keep the status page behind Access for now. To publish it, add a second tunnel
 route/DNS name that is not Access-gated; the dashboard would then rely on
@@ -82,15 +84,24 @@ Uptime Kuma's own login.
 
 ## Updates
 
-Image tags are pinned in `docker-compose.yml`. Bump the tag in a commit, then run
-the workflow. The monthly cron (`/etc/cron.d/uptime-kuma`, 5th at 03:05) pulls the
-pinned images, upgrades the OS and reboots.
+The cron at `/etc/cron.d/uptime-kuma` runs on the 1st and 15th at 03:00 IST:
+`maintenance.sh` upgrades OS packages, pulls both container images
+(`docker compose pull`), recreates the stack and reboots the VM. Log:
+`/var/log/uptime-kuma-maintenance.log`.
+
+Image tags float on purpose so the bi-weekly pull finds updates:
+`louislam/uptime-kuma:2` (major pinned; v3 needs a deliberate bump) and
+`cloudflare/cloudflared:latest`.
+
+Base image: `debian-cloud/debian-13`, the Debian 13 family, which tracks the
+latest trixie point release.
 
 ## Limits and trade-offs
 
-* No backup of Uptime Kuma's data. Rebuild = recreate monitors by hand.
-* Monitor definitions are UI state, not code. This host is not declarative.
+* No backup of Uptime Kuma's data. VM replacement or `reset` means recreating
+  monitors by hand.
+* Monitor definitions are UI state, not code. This host is not declarative
+  beyond the stack itself.
 * The VM identity has no IAM roles; the host needs no Google Cloud API access.
 * Uptime Kuma 2.x default image runs as root; the data volume is root-owned.
-* Avoid real-browser monitors (the Chromium ones). The e2-micro has 1 GB RAM;
-  HTTP checks and push monitors are cheap, a headless browser is not.
+* e2-micro has 1 GB RAM. Avoid real-browser monitors (the Chromium ones).

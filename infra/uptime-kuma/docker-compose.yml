@@ -1,8 +1,8 @@
 services:
   uptime-kuma:
-    # Pinned: bump this tag in a commit, not on the box. The monthly cron pulls
-    # whatever tag is here.
-    image: louislam/uptime-kuma:2.5.13
+    # Floating major tag: the bi-weekly cron pulls the newest 2.x. Bump to 3
+    # deliberately only after checking the migration notes.
+    image: louislam/uptime-kuma:2
     container_name: uptime-kuma
     restart: unless-stopped
     ports:
@@ -13,12 +13,13 @@ services:
       - ./data:/app/data
 
   cloudflared:
-    image: cloudflare/cloudflared:2026.12.0
+    # Latest release; pulled by the same bi-weekly cron.
+    image: cloudflare/cloudflared:latest
     container_name: cloudflared
     restart: unless-stopped
     command: tunnel run
-    # TUNNEL_TOKEN comes from .env, written by the monitor-setup workflow from
-    # the CLOUDFLARE_TUNNEL_TOKEN_MONITOR secret. The tunnel is remote-managed:
-    # the status.sreeramkr.com route lives in the Cloudflare dashboard.
+    # .env is written by the Terraform startup script from the
+    # CLOUDFLARE_TUNNEL_TOKEN_MONITOR GitHub secret (TF_VAR). The tunnel is
+    # remote-managed: the status.sreeramkr.com route lives in Cloudflare.
     env_file:
       - .env

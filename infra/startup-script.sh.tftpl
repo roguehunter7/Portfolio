@@ -1,0 +1,46 @@
+#!/bin/bash
+# First-boot provisioning for the GCP monitor host. Terraform renders this into
+# the VM's startup-script metadata; it carries the compose file, the bi-weekly
+# maintenance script and the tunnel token, so Terraform alone builds the host.
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+# 1. Debian base: Docker Engine + Compose plugin from the official repo, plus
+#    cron for the maintenance entry below.
+apt-get update -y
+apt-get install -y ca-certificates curl gnupg cron
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
+chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+  > /etc/apt/sources.list.d/docker.list
+apt-get update -y
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+systemctl enable --now docker cron
+timedatectl set-timezone Asia/Kolkata
+
+# 2. Compose stack: Uptime Kuma + cloudflared. The tunnel token arrives from
+#    Terraform (TF_VAR_cloudflare_tunnel_token <- GitHub secret) and is written
+#    to a 0600 .env; no CI shell on the host is needed.
+install -d -m 0755 -o root -g root /opt/uptime-kuma
+printf '%s' '${compose_gzb64}' | base64 -d | gunzip > /opt/uptime-kuma/docker-compose.yml
+chmod 0644 /opt/uptime-kuma/docker-compose.yml
+printf '%s' '${tunnel_env_b64}' | base64 -d > /opt/uptime-kuma/.env
+chmod 0600 /opt/uptime-kuma/.env
+
+# 3. Bi-weekly maintenance: OS packages + both container images, then reboot.
+printf '%s' '${maintenance_gzb64}' | base64 -d | gunzip > /usr/local/sbin/uptime-kuma-maintenance.sh
+chmod 0755 /usr/local/sbin/uptime-kuma-maintenance.sh
+printf '%s\n' \
+  'SHELL=/bin/bash' \
+  'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' \
+  '0 3 1,15 * * root /usr/local/sbin/uptime-kuma-maintenance.sh >> /var/log/uptime-kuma-maintenance.log 2>&1' \
+  > /etc/cron.d/uptime-kuma
+chmod 0644 /etc/cron.d/uptime-kuma
+
+# 4. Start the stack. /run is tmpfs, so the marker only exists for this boot.
+cd /opt/uptime-kuma
+docker compose up -d --remove-orphans
+touch /run/uptime-kuma-ready

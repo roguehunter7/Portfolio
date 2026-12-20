@@ -61,9 +61,10 @@ resource "google_service_account" "monitor" {
 }
 
 # 5. Compute Instance (e2-micro is free tier eligible in us-central1)
-# Monitor host: one Uptime Kuma container (127.0.0.1:3001) plus a cloudflared
-# container, both driven by infra/uptime-kuma/docker-compose.yml and pushed over
-# IAP-SSH by .github/workflows/monitor-setup.yml. Zero ingress at the firewall.
+# Monitor host: Uptime Kuma + cloudflared run as a Compose stack on loopback.
+# Terraform injects the compose file, the bi-weekly maintenance script and the
+# tunnel token into the startup script, so apply -> boot -> running stack with
+# no CI shell on the box. Zero ingress at the firewall.
 resource "google_compute_instance" "vm_instance" {
   name         = "portfolio-zero-trust-node"
   machine_type = "e2-micro"
@@ -74,56 +75,21 @@ resource "google_compute_instance" "vm_instance" {
     scopes = ["https://www.googleapis.com/auth/cloud-platform"]
   }
 
-  # Startup script lives in the plain "startup-script" metadata key, not the
-  # metadata_startup_script attribute: the attribute forces VM replacement on
-  # every edit, and the monitor's SQLite history lives on the boot disk. The
-  # workflow resets the VM after each apply so the script reruns.
+  # Startup script in the plain "startup-script" metadata key (not the
+  # metadata_startup_script attribute, which forces VM replacement on every
+  # edit). The workflow resets the VM when apply changes this metadata, so the
+  # script reruns on the same boot disk and Uptime Kuma's data survives.
   metadata = {
-    startup-script = replace(<<-EOF
-      #!/bin/bash
-      set -euo pipefail
-
-      export DEBIAN_FRONTEND=noninteractive
-
-      # 1. Host baseline: Docker Engine + Compose v2 plugin (official repo),
-      #    plus cron for the monthly maintenance entry below.
-      apt-get update -y
-      apt-get install -y ca-certificates curl gnupg cron
-      install -m 0755 -d /etc/apt/keyrings
-      curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
-      chmod a+r /etc/apt/keyrings/docker.gpg
-      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
-        > /etc/apt/sources.list.d/docker.list
-      apt-get update -y
-      apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-
-      # 2. Bring up Docker and cron at boot.
-      systemctl enable --now docker
-      systemctl enable --now cron
-
-      # 3. Compose project dir. The compose file and .env are written later by
-      #    the monitor-setup workflow over IAP-SSH.
-      mkdir -p /opt/uptime-kuma
-
-      # 4. Monthly pass: refresh the pinned images, upgrade the OS, reboot.
-      #    Guarded on the compose file so a pre-deploy cron is a clean no-op.
-      #    Written via printf so the crontab lines start at column 0.
-      printf '%s\n' \
-        'SHELL=/bin/bash' \
-        'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' \
-        '5 3 5 * * root cd /opt/uptime-kuma 2>/dev/null && [ -f docker-compose.yml ] && docker compose pull --quiet && docker compose up -d --remove-orphans ; DEBIAN_FRONTEND=noninteractive apt-get update -y && apt-get upgrade -y && shutdown -r now' \
-        > /etc/cron.d/uptime-kuma
-      chmod 0644 /etc/cron.d/uptime-kuma
-
-      # Marker in tmpfs: cleared on every boot, so the workflow can wait for the
-      # current boot's run instead of a stale file on disk.
-      touch /run/startup_script_complete
-    EOF
-    , "\r", "")
+    startup-script = replace(templatefile("${path.module}/startup-script.sh.tftpl", {
+      compose_gzb64     = base64gzip(file("${path.module}/uptime-kuma/docker-compose.yml"))
+      maintenance_gzb64 = base64gzip(file("${path.module}/uptime-kuma/maintenance.sh"))
+      tunnel_env_b64    = base64encode("TUNNEL_TOKEN=${var.cloudflare_tunnel_token}\n")
+    }), "\r", "")
   }
 
   boot_disk {
     initialize_params {
+      # Debian 13 family tracks the latest point release (trixie).
       image = "debian-cloud/debian-13"
       type  = "pd-standard"
       size  = 25
