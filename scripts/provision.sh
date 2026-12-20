@@ -50,7 +50,7 @@ DEBIAN_FRONTEND=noninteractive apt-get upgrade -y || log "WARNING: apt upgrade f
 # the instance principal: no API key is stored on the box.
 python3 -m venv /opt/oci-cli
 /opt/oci-cli/bin/pip install --quiet --upgrade pip
-/opt/oci-cli/bin/pip install --quiet "oci-cli==3.90.2"
+/opt/oci-cli/bin/pip install --quiet "oci-cli==3.99.0"
 ln -sf /opt/oci-cli/bin/oci /usr/local/bin/oci
 
 # --- 6. Hermes: native per-user install ------------------------------------

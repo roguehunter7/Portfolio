@@ -45,7 +45,7 @@ python3 -m http.server -d site 8000
 bash scripts/render-pdf.sh site/resume.html site/resume.pdf
 bash scripts/render-pdf.sh  # same defaults
 # Pages deploy (local equivalent of deploy.yml)
-npx wrangler pages deploy site --project-name=portfolio  # CI pins wrangler@4.120.0
+npx wrangler pages deploy site --project-name=portfolio  # CI pins wrangler@4.176.0
 # QA gate (same as oci-provision.yml checks job)
 for f in scripts/*.sh; do bash -n "$f"; done
 terraform -chdir=infra/oci fmt -check -recursive
@@ -60,7 +60,7 @@ terraform -chdir=infra/oci init -backend-config=... && terraform -chdir=infra/oc
 - Site: vanilla HTML/CSS/JS only. One shared stylesheet (`:root` tokens, `[data-theme="light"]` overrides, per-component sections, single `prefers-reduced-motion` block). One shared script (`'use strict'` IIFE: theme toggle, iframe theme sync, obfuscated email, copy button, typewriter, `IntersectionObserver` rail/reveal). `resume.html`/`404.html` fully self-contained (inline `<style>`, own theme bootstrap) — do not add shared-css dependency.
 - Diagrams: never hand-edit `site/diagrams/*.html` output; edit `tools/diagrams/*.json` spec if present (only phase8 has one) or regenerate via Archify, keep `?embed=1` iframe contract.
 - Shell: `#!/bin/bash` or `#!/usr/bin/env bash` + `set -euo pipefail` (`maintenance.sh` omits `-e` by design), `[provision]`-style log prefixes, non-fatal maintenance steps, `0600` for secret files, trap cleanup for temp dirs (see `render-pdf.sh`).
-- Terraform: `required_version >= 1.3` (only `infra/oci/main.tf`; `infra/main.tf` has none), providers `hashicorp/google ~> 6.0` (lockfile stale at `~> 6.8`/6.8.0), `oracle/oci ~> 8.0` (locked 8.27.0). `prevent_destroy = true` on backup buckets. Secrets as `sensitive = true` vars fed by `TF_VAR_*`, embedded b64/gz+b64 into cloud-init.
+- Terraform: `required_version >= 1.3` (only `infra/oci/main.tf`; `infra/main.tf` has none), providers `hashicorp/google ~> 8.0` (locked 8.12.0), `oracle/oci ~> 8.0` (locked 8.29.0). `prevent_destroy = true` on backup buckets. Secrets as `sensitive = true` vars fed by `TF_VAR_*`, embedded b64/gz+b64 into cloud-init.
 - Headers: edit `site/_headers`, not code. Global `DENY` framing + `SAMEORIGIN` for `/diagrams/*`, `no-cache` `/resume.pdf`, `immutable` `/fonts/*`, `noindex` on `*.pages.dev`. No CSP by design (comment in file).
 - Fonts: content-stable URLs; byte change requires rename.
 - Lazy rule: reuse existing helper/pattern; no new deps; shortest diff at shared function, not per caller.
@@ -80,7 +80,7 @@ terraform -chdir=infra/oci init -backend-config=... && terraform -chdir=infra/oc
 
 ## Runtime/Tooling Preferences
 
-No Node/Bun/Python package manager required. Toolchain: `bash` + `python3` (+`pyyaml` only for checker) + `terraform >= 1.3` + headless `google-chrome`/`chromium` + ad-hoc `npx wrangler@4.120.0`. Host-side: `oci-cli==3.90.2` venv (provision path), Debian `docker.io` + `docker-cli` + `docker-compose` (GCP startup script), `cloudflared` remote-managed tunnels. Never commit `package.json`, lockfiles (except `.terraform.lock.hcl`), `.env`, `*.tfvars`, state, or `site/resume.pdf`.
+No Node/Bun/Python package manager required. Toolchain: `bash` + `python3` (+`pyyaml` only for checker) + `terraform >= 1.3` + headless `google-chrome`/`chromium` + ad-hoc `npx wrangler@4.176.0`. Host-side: `oci-cli==3.99.0` venv (provision path), Debian `docker.io` + `docker-cli` + `docker-compose` (GCP startup script), `cloudflared` remote-managed tunnels. Never commit `package.json`, lockfiles (except `.terraform.lock.hcl`), `.env`, `*.tfvars`, state, or `site/resume.pdf`.
 
 ### Suggested LSPs
 

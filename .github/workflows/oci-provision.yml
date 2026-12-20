@@ -79,7 +79,7 @@ jobs:
       - name: Install OCI CLI (pinned, venv)
         run: |
           python3 -m venv /tmp/oci-cli-venv
-          /tmp/oci-cli-venv/bin/pip install --quiet oci-cli==3.90.2
+          /tmp/oci-cli-venv/bin/pip install --quiet oci-cli==3.99.0
           echo "/tmp/oci-cli-venv/bin" >> "$GITHUB_PATH"
 
       - name: Configure OCI CLI from secrets
